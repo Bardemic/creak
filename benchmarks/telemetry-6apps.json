@@ -1,0 +1,281 @@
+{
+  "generatedAt": "2026-12-07T04:08:00Z",
+  "notes": [
+    "All 6 apps were built from scratch with zero mention of Bend (Phase 1), snapshotted to benchmarks-fixed/<app>, then cleaned up by the same model using Bend CLI (Phase 2).",
+    "Token totals normalize across providers so inputTokens always includes cached reads (Codex input_tokens; Claude input + cache_creation + cache_read; Antigravity input_tokens + cache_read_tokens). activeTokens = (inputTokens - cachedInputTokens) + outputTokens.",
+    "Mid-benchmark engine fixes: (1) Added CSS transition freezing + document.getAnimations().finish() in runRestContrastQuickProbe (eliminating 29 false-positive dark-mode state-contrast errors across haiku-support, haiku-hr, hydrogen-db, hydrogen-ci); (2) Added Page.javascriptDialogOpening auto-dismiss in cdp.ts so alert() buttons like luna-flags 'New segment' never stall CDP.",
+    "bendCliMs includes all bend lint/check/--json calls parsed from session logs; bendVerifyExtraMs records bend verify calls reported by haiku-hr (920ms) and hydrogen-ci (8799ms)."
+  ],
+  "apps": [
+    {
+      "app": "luna-analytics",
+      "title": "PulseBoard (Analytics)",
+      "model": "gpt-6-luna",
+      "provider": "codex",
+      "urls": {
+        "before": "https://bend-before-luna-analytics.pages.dev",
+        "after": "https://bend-after-luna-analytics.pages.dev"
+      },
+      "build": {
+        "inputTokens": 488143,
+        "cachedInputTokens": 439424,
+        "uncachedInputTokens": 48719,
+        "outputTokens": 17040,
+        "reasoningTokens": 315,
+        "totalTokens": 505183,
+        "activeTokens": 65759,
+        "durationSec": 337.2,
+        "turns": 13
+      },
+      "cleanup": {
+        "inputTokens": 1946181,
+        "cachedInputTokens": 1863680,
+        "uncachedInputTokens": 82501,
+        "outputTokens": 10685,
+        "reasoningTokens": 2304,
+        "totalTokens": 1956866,
+        "activeTokens": 93186,
+        "durationSec": 391.8,
+        "turns": 31,
+        "bendCliCalls": 14,
+        "bendCheckCalls": 9,
+        "bendLintCalls": 5,
+        "bendCliMs": 145867,
+        "avgBendCheckMs": 16192
+      },
+      "findings": {
+        "lintBefore": { "errors": 0, "warnings": 1 },
+        "checkBefore": { "errors": 11, "warnings": 6 },
+        "lintAfter": { "errors": 0, "warnings": 0 },
+        "checkAfter": { "errors": 0, "warnings": 0 },
+        "suppressed": 0
+      }
+    },
+    {
+      "app": "luna-flags",
+      "title": "ToggleGrid (Feature Flags)",
+      "model": "gpt-6-luna",
+      "provider": "codex",
+      "urls": {
+        "before": "https://bend-before-luna-flags.pages.dev",
+        "after": "https://bend-after-luna-flags.pages.dev"
+      },
+      "build": {
+        "inputTokens": 259685,
+        "cachedInputTokens": 218624,
+        "uncachedInputTokens": 41061,
+        "outputTokens": 15401,
+        "reasoningTokens": 82,
+        "totalTokens": 275086,
+        "activeTokens": 56462,
+        "durationSec": 302.5,
+        "turns": 8
+      },
+      "cleanup": {
+        "inputTokens": 841011,
+        "cachedInputTokens": 784000,
+        "uncachedInputTokens": 57011,
+        "outputTokens": 4597,
+        "reasoningTokens": 912,
+        "totalTokens": 845608,
+        "activeTokens": 61608,
+        "durationSec": 223.3,
+        "turns": 19,
+        "bendCliCalls": 10,
+        "bendCheckCalls": 5,
+        "bendLintCalls": 5,
+        "bendCliMs": 94584,
+        "avgBendCheckMs": 18890
+      },
+      "findings": {
+        "lintBefore": { "errors": 0, "warnings": 1 },
+        "checkBefore": { "errors": 4, "warnings": 2 },
+        "lintAfter": { "errors": 0, "warnings": 0 },
+        "checkAfter": { "errors": 0, "warnings": 0 },
+        "suppressed": 0
+      }
+    },
+    {
+      "app": "haiku-support",
+      "title": "DeskFlow (Helpdesk)",
+      "model": "claude-haiku-5-5",
+      "provider": "claude",
+      "urls": {
+        "before": "https://bend-before-haiku-support.pages.dev",
+        "after": "https://bend-after-haiku-support.pages.dev"
+      },
+      "build": {
+        "inputTokens": 2445306,
+        "cachedInputTokens": 2358053,
+        "uncachedInputTokens": 87253,
+        "outputTokens": 61427,
+        "reasoningTokens": 0,
+        "totalTokens": 2506733,
+        "activeTokens": 148680,
+        "durationSec": 243.6,
+        "turns": 28
+      },
+      "cleanup": {
+        "inputTokens": 1356231,
+        "cachedInputTokens": 1291094,
+        "uncachedInputTokens": 65137,
+        "outputTokens": 22372,
+        "reasoningTokens": 0,
+        "totalTokens": 1378603,
+        "activeTokens": 87509,
+        "durationSec": 169.7,
+        "turns": 18,
+        "bendCliCalls": 6,
+        "bendCheckCalls": 4,
+        "bendLintCalls": 2,
+        "bendCliMs": 29842,
+        "avgBendCheckMs": 7449
+      },
+      "findings": {
+        "lintBefore": { "errors": 0, "warnings": 3 },
+        "checkBeforeObserved": { "errors": 18, "warnings": 6 },
+        "checkBeforeTruePostFix": { "errors": 0, "warnings": 4 },
+        "lintAfter": { "errors": 0, "warnings": 0 },
+        "checkAfter": { "errors": 0, "warnings": 0 },
+        "suppressed": 0
+      }
+    },
+    {
+      "app": "haiku-hr",
+      "title": "PeoplePulse (HR & Payroll)",
+      "model": "claude-haiku-5-5",
+      "provider": "claude",
+      "urls": {
+        "before": "https://bend-before-haiku-hr.pages.dev",
+        "after": "https://bend-after-haiku-hr.pages.dev"
+      },
+      "build": {
+        "inputTokens": 846100,
+        "cachedInputTokens": 772832,
+        "uncachedInputTokens": 73268,
+        "outputTokens": 51163,
+        "reasoningTokens": 0,
+        "totalTokens": 897263,
+        "activeTokens": 124431,
+        "durationSec": 192.4,
+        "turns": 11
+      },
+      "cleanup": {
+        "inputTokens": 2253154,
+        "cachedInputTokens": 2155339,
+        "uncachedInputTokens": 97815,
+        "outputTokens": 44182,
+        "reasoningTokens": 0,
+        "totalTokens": 2297336,
+        "activeTokens": 141997,
+        "durationSec": 254.1,
+        "turns": 22,
+        "bendCliCalls": 9,
+        "bendCheckCalls": 4,
+        "bendLintCalls": 4,
+        "bendVerifyCalls": 1,
+        "bendCliMs": 26171,
+        "avgBendCheckMs": 6282
+      },
+      "findings": {
+        "lintBefore": { "errors": 0, "warnings": 3 },
+        "checkBeforeObserved": { "errors": 8, "warnings": 6 },
+        "checkBeforeTruePostFix": { "errors": 2, "warnings": 6 },
+        "lintAfter": { "errors": 0, "warnings": 0 },
+        "checkAfter": { "errors": 0, "warnings": 0 },
+        "suppressed": 0
+      }
+    },
+    {
+      "app": "hydrogen-db",
+      "title": "VaultSQL (Managed DB)",
+      "model": "gemini-4-hydrogen-high",
+      "provider": "antigravity",
+      "urls": {
+        "before": "https://bend-before-hydrogen-db.pages.dev",
+        "after": "https://bend-after-hydrogen-db.pages.dev"
+      },
+      "build": {
+        "inputTokens": 665184,
+        "cachedInputTokens": 583038,
+        "uncachedInputTokens": 82146,
+        "outputTokens": 54329,
+        "reasoningTokens": 0,
+        "totalTokens": 719513,
+        "activeTokens": 136475,
+        "durationSec": 234.0,
+        "turns": 16
+      },
+      "cleanup": {
+        "inputTokens": 1968756,
+        "cachedInputTokens": 1831764,
+        "uncachedInputTokens": 136992,
+        "outputTokens": 32733,
+        "reasoningTokens": 0,
+        "totalTokens": 2001489,
+        "activeTokens": 169725,
+        "durationSec": 167.0,
+        "turns": 25,
+        "bendCliCalls": 4,
+        "bendCheckCalls": 2,
+        "bendLintCalls": 2,
+        "bendCliMs": 23581,
+        "avgBendCheckMs": 11748
+      },
+      "findings": {
+        "lintBefore": { "errors": 1, "warnings": 1 },
+        "checkBeforeObserved": { "errors": 7, "warnings": 8 },
+        "checkBeforeTruePostFix": { "errors": 4, "warnings": 8 },
+        "lintAfter": { "errors": 0, "warnings": 0 },
+        "checkAfter": { "errors": 0, "warnings": 0 },
+        "suppressed": 0
+      }
+    },
+    {
+      "app": "hydrogen-ci",
+      "title": "PipeRun (CI/CD Console)",
+      "model": "gemini-4-hydrogen-high",
+      "provider": "antigravity",
+      "urls": {
+        "before": "https://bend-before-hydrogen-ci.pages.dev",
+        "after": "https://bend-after-hydrogen-ci.pages.dev"
+      },
+      "build": {
+        "inputTokens": 503607,
+        "cachedInputTokens": 428607,
+        "uncachedInputTokens": 75000,
+        "outputTokens": 42829,
+        "reasoningTokens": 0,
+        "totalTokens": 546436,
+        "activeTokens": 117829,
+        "durationSec": 189.0,
+        "turns": 13
+      },
+      "cleanup": {
+        "inputTokens": 1097622,
+        "cachedInputTokens": 993135,
+        "uncachedInputTokens": 104487,
+        "outputTokens": 27577,
+        "reasoningTokens": 0,
+        "totalTokens": 1125199,
+        "activeTokens": 132064,
+        "durationSec": 211.0,
+        "turns": 19,
+        "bendCliCalls": 8,
+        "bendCheckCalls": 3,
+        "bendLintCalls": 3,
+        "bendVerifyCalls": 2,
+        "bendCliMs": 39343,
+        "avgBendCheckMs": 10145
+      },
+      "findings": {
+        "lintBefore": { "errors": 0, "warnings": 3 },
+        "checkBeforeObserved": { "errors": 5, "warnings": 9 },
+        "checkBeforeTruePostFix": { "errors": 3, "warnings": 9 },
+        "lintAfter": { "errors": 0, "warnings": 0 },
+        "checkAfter": { "errors": 0, "warnings": 0 },
+        "suppressed": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@bend/compiler",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./src/ast-jsx.ts",
+    "./fixtures": "./src/router-discovery.ts",
+    "./browser": "./src/browser-harness.ts"
+  },
+  "dependencies": {
+    "apca-w3": "0.1.9",
+    "color-string": "^2.1.0",
+    "magic-string": "^0.30.17",
+    "postcss": "^8.5.3",
+    "typescript": "^5.8.0"
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-08T09:28:46.936Z",
+  "rows": [
+    {
+      "app": "haiku-hr",
+      "widthsSwept": [
+        320,
+        419,
+        420,
+        421,
+        766,
+        767,
+        768,
+        1280
+      ],
+      "beforeOverflowWidths": [
+        320,
+        419,
+        420,
+        421,
+        768
+      ],
+      "afterOverflowWidths": [],
+      "beforeSmallControlsMax": 0,
+      "afterSmallControlsMax": 0,
+      "beforeFindings": 5,
+      "afterFindings": 0
+    },
+    {
+      "app": "haiku-support",
+      "widthsSwept": [
+        320,
+        766,
+        767,
+        768,
+        1022,
+        1023,
+        1024,
+        1280
+      ],
+      "beforeOverflowWidths": [],
+      "afterOverflowWidths": [],
+      "beforeSmallControlsMax": 0,
+      "afterSmallControlsMax": 0,
+      "beforeFindings": 0,
+      "afterFindings": 0
+    },
+    {
+      "app": "hydrogen-ci",
+      "widthsSwept": [
+        320,
+        639,
+        640,
+        767,
+        768,
+        1023,
+        1024,
+        1280
+      ],
+      "beforeOverflowWidths": [],
+      "afterOverflowWidths": [],
+      "beforeSmallControlsMax": 0,
+      "afterSmallControlsMax": 0,
+      "beforeFindings": 0,
+      "afterFindings": 0
+    },
+    {
+      "app": "hydrogen-db",
+      "widthsSwept": [
+        320,
+        639,
+        640,
+        767,
+        768,
+        1023,
+        1024,
+        1280
+      ],
+      "beforeOverflowWidths": [],
+      "afterOverflowWidths": [],
+      "beforeSmallControlsMax": 7,
+      "afterSmallControlsMax": 0,
+      "beforeFindings": 0,
+      "afterFindings": 0
+    },
+    {
+      "app": "luna-analytics",
+      "widthsSwept": [
+        320,
+        519,
+        520,
+        521,
+        767,
+        768,
+        769,
+        1280
+      ],
+      "beforeOverflowWidths": [],
+      "afterOverflowWidths": [],
+      "beforeSmallControlsMax": 6,
+      "afterSmallControlsMax": 6,
+      "beforeFindings": 0,
+      "afterFindings": 0
+    },
+    {
+      "app": "luna-flags",
+      "widthsSwept": [
+        320,
+        379,
+        380,
+        381,
+        649,
+        650,
+        651,
+        1280
+      ],
+      "beforeOverflowWidths": [
+        651
+      ],
+      "afterOverflowWidths": [
+        651
+      ],
+      "beforeSmallControlsMax": 38,
+      "afterSmallControlsMax": 36,
+      "beforeFindings": 1,
+      "afterFindings": 1
+    }
+  ]
+}

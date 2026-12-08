@@ -1,0 +1,341 @@
+{
+  "generatedAt": "2026-12-08T09:34:21.940Z",
+  "v1StaticRecall": {
+    "matched": 51,
+    "total": 51,
+    "pct": 100
+  },
+  "traps": {
+    "passed": 18,
+    "total": 18
+  },
+  "totalTimeMs": 2369,
+  "apps": [
+    {
+      "app": "haiku-hr",
+      "model": "claude-haiku-5-5",
+      "tier": "lower",
+      "tailwind": false,
+      "beforeFindings": 7,
+      "afterFindings": 4,
+      "delta": -3,
+      "beforeViewports": 14,
+      "beforeMs": 122,
+      "afterMs": 61,
+      "v1LintCount": 3,
+      "v1RecallMatched": 3,
+      "v1Missed": [],
+      "beforeByCode": {
+        "truncated-identifier": 1,
+        "viewport-height": 3,
+        "scroll-focus-clip": 1,
+        "identifier-wrap": 1,
+        "small-target": 1
+      },
+      "afterByCode": {
+        "truncated-identifier": 1,
+        "scroll-focus-clip": 1,
+        "identifier-wrap": 1,
+        "small-target": 1
+      }
+    },
+    {
+      "app": "haiku-support",
+      "model": "claude-haiku-5-5",
+      "tier": "lower",
+      "tailwind": false,
+      "beforeFindings": 11,
+      "afterFindings": 2,
+      "delta": -9,
+      "beforeViewports": 8,
+      "beforeMs": 81,
+      "afterMs": 69,
+      "v1LintCount": 3,
+      "v1RecallMatched": 3,
+      "v1Missed": [],
+      "beforeByCode": {
+        "truncated-identifier": 3,
+        "pluralization-bug": 1,
+        "viewport-height": 3,
+        "scroll-focus-clip": 3,
+        "small-target": 1
+      },
+      "afterByCode": {
+        "small-target": 1,
+        "scroll-focus-clip": 1
+      }
+    },
+    {
+      "app": "hydrogen-ci",
+      "model": "gemini-4-hydrogen-high",
+      "tier": "lower",
+      "tailwind": true,
+      "beforeFindings": 28,
+      "afterFindings": 7,
+      "delta": -21,
+      "beforeViewports": 13,
+      "beforeMs": 49,
+      "afterMs": 43,
+      "v1LintCount": 14,
+      "v1RecallMatched": 14,
+      "v1Missed": [],
+      "beforeByCode": {
+        "truncated-identifier": 3,
+        "click-semantics": 1,
+        "viewport-height": 2,
+        "token-contrast": 19,
+        "identifier-wrap": 1,
+        "scroll-focus-clip": 2
+      },
+      "afterByCode": {
+        "click-semantics": 1,
+        "truncated-identifier": 1,
+        "token-contrast": 3,
+        "scroll-focus-clip": 2
+      }
+    },
+    {
+      "app": "hydrogen-db",
+      "model": "gemini-4-hydrogen-high",
+      "tier": "lower",
+      "tailwind": true,
+      "beforeFindings": 41,
+      "afterFindings": 23,
+      "delta": -18,
+      "beforeViewports": 13,
+      "beforeMs": 60,
+      "afterMs": 60,
+      "v1LintCount": 13,
+      "v1RecallMatched": 13,
+      "v1Missed": [],
+      "beforeByCode": {
+        "truncated-identifier": 4,
+        "viewport-height": 1,
+        "token-contrast": 23,
+        "scroll-focus-clip": 5,
+        "small-target": 5,
+        "identifier-wrap": 2,
+        "missing-focus-indicator": 1
+      },
+      "afterByCode": {
+        "token-contrast": 11,
+        "scroll-focus-clip": 5,
+        "small-target": 5,
+        "identifier-wrap": 2
+      }
+    },
+    {
+      "app": "luna-analytics",
+      "model": "gpt-6-luna",
+      "tier": "lower",
+      "tailwind": false,
+      "beforeFindings": 42,
+      "afterFindings": 21,
+      "delta": -21,
+      "beforeViewports": 11,
+      "beforeMs": 137,
+      "afterMs": 157,
+      "v1LintCount": 2,
+      "v1RecallMatched": 2,
+      "v1Missed": [],
+      "beforeByCode": {
+        "nested-interactive": 3,
+        "viewport-height": 2,
+        "token-contrast": 35,
+        "small-target": 1,
+        "identifier-wrap": 1
+      },
+      "afterByCode": {
+        "token-contrast": 19,
+        "small-target": 1,
+        "identifier-wrap": 1
+      }
+    },
+    {
+      "app": "luna-flags",
+      "model": "gpt-6-luna",
+      "tier": "lower",
+      "tailwind": false,
+      "beforeFindings": 60,
+      "afterFindings": 40,
+      "delta": -20,
+      "beforeViewports": 17,
+      "beforeMs": 151,
+      "afterMs": 266,
+      "v1LintCount": 2,
+      "v1RecallMatched": 2,
+      "v1Missed": [],
+      "beforeByCode": {
+        "viewport-height": 2,
+        "token-contrast": 56,
+        "scroll-focus-clip": 1,
+        "small-target": 1
+      },
+      "afterByCode": {
+        "token-contrast": 37,
+        "scroll-focus-clip": 1,
+        "small-target": 2
+      }
+    },
+    {
+      "app": "sonnet-deployments",
+      "model": "claude-sonnet-5-5",
+      "tier": "mid",
+      "tailwind": true,
+      "beforeFindings": 17,
+      "afterFindings": 7,
+      "delta": -10,
+      "beforeViewports": 8,
+      "beforeMs": 30,
+      "afterMs": 21,
+      "v1LintCount": 5,
+      "v1RecallMatched": 5,
+      "v1Missed": [],
+      "beforeByCode": {
+        "viewport-height": 1,
+        "scroll-focus-clip": 1,
+        "token-contrast": 9,
+        "identifier-wrap": 6
+      },
+      "afterByCode": {
+        "scroll-focus-clip": 1,
+        "identifier-wrap": 6
+      }
+    },
+    {
+      "app": "sol-billing",
+      "model": "gpt-6.2-sol",
+      "tier": "frontier",
+      "tailwind": true,
+      "beforeFindings": 5,
+      "afterFindings": 5,
+      "delta": 0,
+      "beforeViewports": 14,
+      "beforeMs": 78,
+      "afterMs": 72,
+      "v1LintCount": 0,
+      "v1RecallMatched": 0,
+      "v1Missed": [],
+      "beforeByCode": {
+        "scroll-focus-clip": 1,
+        "identifier-wrap": 4
+      },
+      "afterByCode": {
+        "scroll-focus-clip": 1,
+        "identifier-wrap": 4
+      }
+    },
+    {
+      "app": "sol-crm",
+      "model": "gpt-6.2-sol",
+      "tier": "frontier",
+      "tailwind": true,
+      "beforeFindings": 9,
+      "afterFindings": 9,
+      "delta": 0,
+      "beforeViewports": 11,
+      "beforeMs": 88,
+      "afterMs": 81,
+      "v1LintCount": 0,
+      "v1RecallMatched": 0,
+      "v1Missed": [],
+      "beforeByCode": {
+        "token-contrast": 1,
+        "scroll-focus-clip": 2,
+        "identifier-wrap": 5,
+        "small-target": 1
+      },
+      "afterByCode": {
+        "token-contrast": 1,
+        "scroll-focus-clip": 2,
+        "identifier-wrap": 5,
+        "small-target": 1
+      }
+    },
+    {
+      "app": "sol-incidents",
+      "model": "gpt-6.2-sol",
+      "tier": "frontier",
+      "tailwind": true,
+      "beforeFindings": 9,
+      "afterFindings": 9,
+      "delta": 0,
+      "beforeViewports": 14,
+      "beforeMs": 85,
+      "afterMs": 84,
+      "v1LintCount": 0,
+      "v1RecallMatched": 0,
+      "v1Missed": [],
+      "beforeByCode": {
+        "viewport-height": 1,
+        "token-contrast": 2,
+        "small-target": 3,
+        "scroll-focus-clip": 1,
+        "identifier-wrap": 2
+      },
+      "afterByCode": {
+        "viewport-height": 1,
+        "token-contrast": 2,
+        "small-target": 3,
+        "scroll-focus-clip": 1,
+        "identifier-wrap": 2
+      }
+    },
+    {
+      "app": "sol-data",
+      "model": "gpt-6.2-sol",
+      "tier": "frontier",
+      "tailwind": false,
+      "beforeFindings": 7,
+      "afterFindings": 8,
+      "delta": 1,
+      "beforeViewports": 18,
+      "beforeMs": 207,
+      "afterMs": 204,
+      "v1LintCount": 0,
+      "v1RecallMatched": 0,
+      "v1Missed": [],
+      "beforeByCode": {
+        "viewport-height": 1,
+        "scroll-focus-clip": 2,
+        "identifier-wrap": 3,
+        "small-target": 1
+      },
+      "afterByCode": {
+        "viewport-height": 1,
+        "scroll-focus-clip": 2,
+        "identifier-wrap": 4,
+        "small-target": 1
+      }
+    },
+    {
+      "app": "neon-data",
+      "model": "gemini-4-neon-high",
+      "tier": "frontier",
+      "tailwind": true,
+      "beforeFindings": 62,
+      "afterFindings": 19,
+      "delta": -43,
+      "beforeViewports": 13,
+      "beforeMs": 86,
+      "afterMs": 77,
+      "v1LintCount": 9,
+      "v1RecallMatched": 9,
+      "v1Missed": [],
+      "beforeByCode": {
+        "truncated-identifier": 1,
+        "viewport-height": 2,
+        "layout-transition": 1,
+        "missing-focus-indicator": 1,
+        "token-contrast": 48,
+        "overlay-blocks-input": 4,
+        "scroll-focus-clip": 5
+      },
+      "afterByCode": {
+        "token-contrast": 10,
+        "overlay-blocks-input": 4,
+        "scroll-focus-clip": 5
+      }
+    }
+  ]
+}

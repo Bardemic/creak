@@ -1,0 +1,314 @@
+:root {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --border: #e4e4e7;
+  --text: #09090b;
+  --muted: #52525b;
+  --accent: #18181b;
+}
+
+html.dark {
+  --bg: #09090b;
+  --surface: #18181b;
+  --border: #27272a;
+  --text: #fafafa;
+  --muted: #a1a1aa;
+  --accent: #f4f4f5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.mp-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 24px 64px;
+}
+
+.mp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+
+.mp-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.mp-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Realistic subtle bug: 13px search input zooms on iOS Safari */
+.mp-search {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  width: 220px;
+}
+
+.mp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mp-btn:hover {
+  background: #f4f4f5;
+}
+
+/* Dark mode hover bug: forgot dark:hover:bg, so light hover bg washes out white dark-mode text */
+html.dark .mp-btn:hover {
+  background: #f4f4f5;
+}
+
+/* Realistic bug: ghost danger button with invisible hover contrast in light mode */
+.mp-btn-primary {
+  background: #18181b;
+  color: #ffffff;
+  border-color: #18181b;
+}
+
+.mp-btn-primary:hover {
+  background: #f4f4f5;
+  /* Forgot to swap color on hover! */
+}
+
+/* Clean button with good contrast and focus ring */
+.mp-btn-clean {
+  background: #18181b;
+  color: #ffffff;
+  border-color: #18181b;
+}
+
+.mp-btn-clean:hover {
+  background: #27272a;
+  color: #ffffff;
+}
+
+.mp-btn-clean:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Realistic bug: tiny mobile close/action button */
+.mp-icon-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Realistic bug: outline: none without replacement focus style */
+.mp-no-focus:focus,
+.mp-no-focus:focus-visible {
+  outline: none;
+}
+
+.mp-hero-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 8px;
+  max-width: 440px;
+}
+
+.mp-subtitle {
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.mp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 720px) {
+  .mp-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.mp-card-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.mp-metric-jitter {
+  font-size: 26px;
+  font-weight: 700;
+  /* Missing font-variant-numeric: tabular-nums on live counter */
+}
+
+.mp-metric-clean {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mp-split {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 820px) {
+  .mp-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mp-member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Missing flex-shrink: 0 on avatar dot */
+.mp-avatar-squish {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Missing min-w-0 on flex child holding truncated email */
+.mp-member-meta {
+  flex: 1;
+}
+
+.mp-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bug: word-break: break-all on prose note */
+.mp-note-breakall {
+  font-size: 13px;
+  color: var(--muted);
+  word-break: break-all;
+  max-width: 300px;
+}
+
+/* Bug: clipped focus ring inside overflow-hidden box */
+.mp-clipped-wrap {
+  overflow: hidden;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.mp-clipped-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.mp-clipped-btn:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Bug: uncontained wide strip causes horizontal overflow on mobile */
+.mp-wide-strip {
+  display: flex;
+  gap: 12px;
+  width: 680px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+/* Bug: transition: all animating layout width */
+.mp-bad-motion {
+  transition: all 220ms ease;
+  width: 140px;
+}
+
+.mp-bad-motion:hover {
+  width: 170px;
+}
+
+.mp-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  background: rgba(9, 9, 11, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.mp-modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  padding: 20px;
+}

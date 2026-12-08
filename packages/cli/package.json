@@ -1,0 +1,16 @@
+{
+  "name": "@bend/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "bend": "./src/index.ts"
+  },
+  "dependencies": {
+    "@bend/compiler": "workspace:*",
+    "@bend/core": "workspace:*",
+    "@bend/probe": "workspace:*",
+    "@bend/fuzz": "workspace:*",
+    "@bend/lint": "workspace:*"
+  }
+}

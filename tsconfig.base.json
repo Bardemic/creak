@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@bend/core": ["packages/core/src/index.ts"],
+      "@bend/probe": ["packages/probe/src/index.ts"],
+      "@bend/fuzz": ["packages/fuzz/src/index.ts"],
+      "@bend/lint": ["packages/lint/src/index.ts"],
+      "@bend/vite-plugin": ["packages/vite-plugin/src/index.ts"],
+      "@bend/compiler": ["packages/compiler/src/index.ts"],
+      "@bend/theme": ["packages/theme/src/index.ts"],
+      "@bend/ui": ["packages/ui/src/index.tsx"]
+    }
+  }
+}

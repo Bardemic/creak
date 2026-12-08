@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.bend/
+.bun-cache/
+.wrangler/
+.scratch/
+.vite/
+test-results/
+playwright-report/
+prototypes/
+benchmarks/telemetry-6apps-raw.json
+*.tsbuildinfo
+*.log
+.DS_Store

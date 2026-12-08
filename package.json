@@ -1,0 +1,21 @@
+{
+  "name": "bend-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "scripts": {
+    "test": "bun test ./packages",
+    "test:lab": "bun scripts/verify-lab.ts",
+    "eval:compiler": "bun scripts/eval-compiler.ts",
+    "eval:live": "bun scripts/eval-compiler-live.ts",
+    "bend": "bun packages/cli/src/index.ts",
+    "playground": "bun --cwd examples/playground dev",
+    "typecheck": "bunx tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.8.0"
+  }
+}

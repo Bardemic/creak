@@ -1,0 +1,151 @@
+.bend-row,
+.bend-cluster {
+  display: flex;
+  align-items: center;
+  gap: var(--bend-gap, 0.75rem);
+  min-inline-size: 0;
+}
+
+.bend-cluster {
+  flex-wrap: wrap;
+}
+
+.bend-row > *,
+.bend-cluster > *,
+.bend-field-row > * {
+  min-inline-size: 0;
+}
+
+.bend-icon,
+.bend-row > svg,
+.bend-cluster > svg {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.bend-field-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  gap: var(--bend-gap, 0.75rem);
+  margin: 0;
+}
+
+.bend-field-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.bend-field-row > dd {
+  margin: 0;
+}
+
+.bend-field-row > dt,
+[data-bend-text="prose"] {
+  overflow-wrap: break-word;
+}
+
+.bend-target {
+  box-sizing: border-box;
+  display: inline-block;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  flex-shrink: 0;
+}
+
+.bend-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--bend-gap, 0.75rem);
+  min-inline-size: 0;
+  padding-block: 4px;
+  overflow-x: auto;
+}
+
+.bend-tab {
+  white-space: nowrap;
+}
+
+.bend-tabs .bend-tab:focus-visible {
+  outline: 3px solid var(--bend-focus-ring, currentColor);
+  outline-offset: -3px;
+}
+
+.bend-text,
+.bend-identifier {
+  min-inline-size: 0;
+}
+
+[data-bend-text="metric"] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-bend-text="teaser"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+.bend-identifier {
+  position: relative;
+  display: block;
+  min-block-size: 24px;
+  max-inline-size: 100%;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
+
+.bend-identifier > [data-bend-value],
+.bend-identifier-toggle {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bend-identifier-toggle {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bend-identifier:has(.bend-identifier-toggle) > [data-bend-value] {
+  visibility: hidden;
+}
+
+.bend-identifier-full {
+  box-sizing: border-box;
+  max-inline-size: calc(100vi - 2rem);
+  overflow-x: auto;
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  color: CanvasText;
+  background: Canvas;
+}
+
+.bend-dialog {
+  box-sizing: border-box;
+  max-block-size: calc(100dvh - 2rem);
+  max-inline-size: calc(100vi - 2rem);
+  padding: 0;
+  overflow: auto;
+}
+
+.bend-dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.bend-dialog-content {
+  padding: var(--bend-dialog-padding, 1rem);
+}
