@@ -87,6 +87,7 @@ export async function runStateCrawlProbe(
     labelPrefix: string,
     condTag: string,
     isDialog: boolean,
+    meta?: { viewLabel?: string; dialogLabel?: string; dialogTriggerSelector?: string },
   ): Promise<void> => {
     const subFindings: Finding[] = [];
     if (
@@ -211,11 +212,23 @@ export async function runStateCrawlProbe(
     for (const f of subFindings) {
       f.trigger = `${labelPrefix} · ${f.trigger}`;
       f.conditions.push(condTag);
+      if (meta?.viewLabel || meta?.dialogLabel) {
+        f.evidence = {
+          ...(f.evidence ?? {}),
+          ...(meta.viewLabel ? { crawlView: meta.viewLabel } : {}),
+          ...(meta.dialogLabel ? { crawlDialog: meta.dialogLabel } : {}),
+          ...(meta.dialogTriggerSelector ? { crawlDialogTrigger: meta.dialogTriggerSelector } : {}),
+        };
+      }
       findings.push(f);
     }
   };
 
-  const crawlDialogsInCurrentView = async (maxForView: number, viewKey = "initial"): Promise<void> => {
+  const crawlDialogsInCurrentView = async (
+    maxForView: number,
+    viewKey = "initial",
+    viewLabel?: string,
+  ): Promise<void> => {
     if (totalDialogsOpened >= 10) return;
     const dialogTriggers = await page.evaluate<Array<{ selector: string; label: string; isRow?: boolean; inAside?: boolean }>>(`(() => {
       const B = window.__creak;
@@ -364,7 +377,11 @@ export async function runStateCrawlProbe(
         if (hasDialog) {
           openedHere++;
           totalDialogsOpened++;
-          await probeRevealedSurface(`dialog "${trig.label}"`, "dialog", true);
+          await probeRevealedSurface(`dialog "${trig.label}"`, "dialog", true, {
+            viewLabel,
+            dialogLabel: trig.label,
+            dialogTriggerSelector: trig.selector,
+          });
         }
       } catch {
         // Ignore interaction errors
@@ -602,11 +619,16 @@ export async function runStateCrawlProbe(
         `view "${tab.label}"`,
         `view:${tab.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
         false,
+        { viewLabel: tab.label },
       );
 
       // Check up to 1 safe dialog in each crawled view (desktop and mobile; capped globally at 10)
       if (opts.checkDialogs !== false) {
-        await crawlDialogsInCurrentView(1, `view:${tab.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`);
+        await crawlDialogsInCurrentView(
+          1,
+          `view:${tab.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+          tab.label,
+        );
       }
 
       // If full-document navigation occurred and more nav targets remain, restore the starting document

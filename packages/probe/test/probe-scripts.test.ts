@@ -1998,4 +1998,51 @@ describe("probe injected JS script syntax", () => {
     });
     expect(report.findings).toEqual([]);
   }, 15_000);
+
+  test("annotateDir annotates 100% of findings across landing view, secondary views, and horizontal overflow", async () => {
+    const { mkdtempSync, existsSync, readFileSync, rmSync } = await import("node:fs");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const outDir = mkdtempSync(path.join(os.tmpdir(), "creak-annot-test-"));
+    try {
+      const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+        body { margin: 0; font: 14px Arial, sans-serif; background: #fff; color: #111; }
+        .wide { width: 520px; background: #fee2e2; padding: 12px; }
+        .dim { color: #d4d4d8; background: #ffffff; padding: 8px; }
+      </style>
+      <nav><button aria-current="page">Home</button><button onclick="v1.hidden=true;v2.hidden=false">Billing</button></nav>
+      <main id="v1"><div class="wide">Overflows mobile viewport</div></main>
+      <main id="v2" hidden><p class="dim">Unreadable billing note</p></main>`;
+
+      const report = await runCheck({
+        url: "data:text/html," + encodeURIComponent(html),
+        config: {
+          viewports: [
+            { name: "desktop", width: 1280, height: 800 },
+            { name: "mobile", width: 375, height: 812, mobile: true, hasTouch: true },
+          ],
+          colorSchemes: ["light"],
+        },
+        onlyRules: ["horizontal-overflow", "state-contrast"],
+        annotateDir: outDir,
+        useDaemon: false,
+      });
+
+      expect(report.findings.length).toBeGreaterThanOrEqual(2);
+      for (const f of report.findings) {
+        expect(typeof f.screenshotPath).toBe("string");
+        expect(existsSync(f.screenshotPath!)).toBe(true);
+      }
+      const manifest = JSON.parse(readFileSync(path.join(outDir, "manifest.json"), "utf8")) as Array<{
+        rule: string;
+        elementFound: boolean;
+      }>;
+      expect(manifest.length).toBe(report.findings.length);
+      expect(manifest.some((m) => m.rule === "horizontal-overflow")).toBe(true);
+      expect(manifest.some((m) => m.rule === "state-contrast" && m.elementFound)).toBe(true);
+      expect(existsSync(path.join(outDir, "index.html"))).toBe(true);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
+  }, 20_000);
 });
