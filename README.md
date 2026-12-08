@@ -2,7 +2,7 @@
 
 Catch broken UI before you ship.
 
-Coding agents are great at building features, but bad at noticing unreadable contrast, clipped buttons, or broken mobile layouts. **creak** inspects your React app automatically—combining fast static TypeScript, CSS, and Tailwind analysis with a live Chrome CDP probe—and tells your agent the exact cause without flooding it with false positives.
+Creak checks your app across screen sizes, themes, and interactive states, then hands your coding agent the exact broken element and why it failed. Less guesswork, fewer wasted tokens, and no noisy false positives.
 
 Website: [creak.page](https://creak.page)
 
