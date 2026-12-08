@@ -512,15 +512,15 @@ export async function annotateFindings(
 
   const cardsHtml = manifest
     .map(
-      (m) => `
-      <article class="card" data-sev="${escapeHtml(m.severity)}" data-rule="${escapeHtml(m.rule)}">
+      (m, i) => `
+      <article class="card" data-idx="${i}" data-sev="${escapeHtml(m.severity)}" data-rule="${escapeHtml(m.rule)}">
         <div class="meta">
           <span class="badge ${escapeHtml(m.severity)}">${escapeHtml(m.severity)}</span>
           <code>${escapeHtml(m.rule)}</code>
           <span class="vp">${escapeHtml(m.viewport)}</span>
           <span class="trig">${escapeHtml(m.trigger)}</span>
         </div>
-        <a href="${escapeHtml(m.file)}" target="_blank"><img src="${escapeHtml(m.file)}" loading="lazy" alt="${escapeHtml(m.rule)}" /></a>
+        <button type="button" class="img-btn" data-open="${i}"><img src="${escapeHtml(m.file)}" loading="lazy" alt="${escapeHtml(m.rule)}" /></button>
         <p class="sym">${escapeHtml(m.symptom)}</p>
         <p class="cause">${escapeHtml(m.cause)}</p>
       </article>`,
@@ -544,14 +544,64 @@ export async function annotateFindings(
   .badge.warn { background: #78350f; color: #fde68a; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #93c5fd; }
   .vp, .trig { color: #a1a1aa; }
+  .img-btn { appearance: none; border: 0; background: transparent; padding: 0; cursor: pointer; display: block; width: 100%; }
   img { width: 100%; height: auto; border-radius: 6px; border: 1px solid #27272a; display: block; }
   .sym { margin: 0; font-size: 13px; color: #e4e4e7; }
   .cause { margin: 0; font-size: 12px; color: #a1a1aa; }
+  .lb { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 99; }
+  .lb[hidden] { display: none; }
+  .lb-box { background: #111114; border: 1px solid #27272a; border-radius: 12px; padding: 16px; max-width: 1040px; width: 100%; max-height: 92vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+  .lb-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .lb-nav { display: inline-flex; align-items: center; gap: 8px; }
+  .lb-btn { appearance: none; border: 1px solid #3f3f46; background: #18181b; color: #fafafa; font: 600 12px/1 inherit; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+  .lb-box img { max-height: 70vh; width: auto; max-width: 100%; margin: 0 auto; object-fit: contain; }
 </style>
 </head>
 <body>
-  <h1>creak annotated findings (${manifest.length})</h1>
+  <h1>creak annotated findings (${manifest.length}) — click any shot &amp; use ← / →</h1>
   <div class="grid">${cardsHtml}</div>
+  <div class="lb" id="lb" hidden tabindex="-1" role="dialog" aria-modal="true">
+    <div class="lb-box">
+      <div class="lb-top">
+        <div class="meta" id="lbMeta"></div>
+        <div class="lb-nav">
+          <button type="button" class="lb-btn" id="lbPrev">← Prev</button>
+          <span class="vp" id="lbCount"></span>
+          <button type="button" class="lb-btn" id="lbNext">Next →</button>
+          <button type="button" class="lb-btn" id="lbClose">Esc</button>
+        </div>
+      </div>
+      <img id="lbImg" alt="Annotated finding" />
+      <p class="sym" id="lbSym"></p>
+      <p class="cause" id="lbCause"></p>
+    </div>
+  </div>
+  <script>
+    const items = ${JSON.stringify(manifest)};
+    const lb = document.getElementById("lb");
+    let cur = -1;
+    function show(i) {
+      cur = ((i % items.length) + items.length) % items.length;
+      const m = items[cur];
+      document.getElementById("lbMeta").innerHTML = '<span class="badge ' + m.severity + '">' + m.severity + '</span><code>' + m.rule + '</code><span class="vp">' + m.viewport + '</span><span class="trig">' + m.trigger + '</span>';
+      document.getElementById("lbImg").src = m.file;
+      document.getElementById("lbSym").textContent = m.symptom;
+      document.getElementById("lbCause").textContent = m.cause;
+      document.getElementById("lbCount").textContent = (cur + 1) + " / " + items.length;
+      lb.hidden = false;
+      lb.focus();
+    }
+    document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => show(Number(b.dataset.open))));
+    document.getElementById("lbPrev").addEventListener("click", () => show(cur - 1));
+    document.getElementById("lbNext").addEventListener("click", () => show(cur + 1));
+    document.getElementById("lbClose").addEventListener("click", () => { lb.hidden = true; });
+    lb.addEventListener("click", (e) => { if (e.target === lb) lb.hidden = true; });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { e.preventDefault(); show(cur < 0 ? 0 : cur + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); show(cur < 0 ? items.length - 1 : cur - 1); }
+      else if (e.key === "Escape" && !lb.hidden) { e.preventDefault(); lb.hidden = true; }
+    });
+  </script>
 </body>
 </html>`;
   writeFileSync(path.join(absDir, "index.html"), galleryHtml);
