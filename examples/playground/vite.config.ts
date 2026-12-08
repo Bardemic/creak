@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { bendVitePlugin } from "@bend/vite-plugin";
+import { creakVitePlugin } from "@creak/vite-plugin";
 
 export default defineConfig({
-  plugins: [bendVitePlugin({ hud: true }), react()],
+  plugins: [creakVitePlugin({ hud: true }), react()],
 });

@@ -36,7 +36,7 @@ export async function verifyInBrowser(
     return {
       async verify() {
         await adapter.prepare(context, fixture)
-        if (adapter.stress) await context.addInitScript('globalThis.__BEND_STRESS__ = true')
+        if (adapter.stress) await context.addInitScript('globalThis.__CREAK_STRESS__ = true')
         const page = await context.newPage()
         const response = await page.goto(new URL(scenario.url, adapter.origin).href)
         if (!response?.ok()) throw new Error('Navigation failed for ' + scenario.url)
@@ -59,7 +59,7 @@ export async function verifyInBrowser(
           const controls = [
             ...document.querySelectorAll<HTMLElement>('button,a[href],input,[role="button"]'),
           ]
-          const rows = [...document.querySelectorAll<HTMLElement>('[data-bend-slot]')]
+          const rows = [...document.querySelectorAll<HTMLElement>('[data-creak-slot]')]
             .filter((el) => !hidden(el))
             .map((el) => {
               const box = el.getBoundingClientRect(),
@@ -86,12 +86,12 @@ export async function verifyInBrowser(
                 freeRowWidth = Math.max(0, Math.floor(end - box.right))
               }
               return {
-                source: el.dataset.bendSrc!,
+                source: el.dataset.creakSrc!,
                 text: el.textContent,
                 scrollWidth: el.scrollWidth,
                 clientWidth: el.clientWidth,
                 freeRowWidth,
-                teaser: el.dataset.bendSlot === 'prose' && !!el.closest('a[href],button'),
+                teaser: el.dataset.creakSlot === 'prose' && !!el.closest('a[href],button'),
               }
             })
           return {

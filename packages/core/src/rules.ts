@@ -324,9 +324,9 @@ export const RULES: Record<RuleId, RuleDefinition> = {
   "unused-expect": {
     id: "unused-expect",
     category: "suppression",
-    title: "Unused @bend-expect Directive",
+    title: "Unused @creak-expect Directive",
     description:
-      "Flags a @bend-expect suppression whose expected violation did not occur (the bug was fixed or moved).",
+      "Flags a @creak-expect suppression whose expected violation did not occur (the bug was fixed or moved).",
     defaultSeverity: "error",
     confidence: "static",
     probe: "meta",

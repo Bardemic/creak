@@ -32,7 +32,7 @@ export function formatCheckReport(
   const lines: string[] = [];
 
   lines.push(
-    `${c("bold", "bend", useColor)} ${c("dim", "check", useColor)} ${c("cyan", report.url, useColor)} ${c("dim", `(${report.durationMs}ms)`, useColor)}`,
+    `${c("bold", "creak", useColor)} ${c("dim", "check", useColor)} ${c("cyan", report.url, useColor)} ${c("dim", `(${report.durationMs}ms)`, useColor)}`,
   );
   lines.push("");
 
@@ -80,7 +80,7 @@ export function formatCheckReport(
         `${c("red", "ERR ", useColor)} ${c("bold", "[unused-expect]", useColor)} ${c("cyan", loc, useColor)}`,
       );
       lines.push(
-        `     Expected violation "${exp.rule}${exp.condition ? `@${exp.condition}` : ""}" did not occur. Remove the stale @bend-expect directive.`,
+        `     Expected violation "${exp.rule}${exp.condition ? `@${exp.condition}` : ""}" did not occur. Remove the stale @creak-expect directive.`,
       );
       lines.push("");
     }
@@ -92,7 +92,7 @@ export function formatCheckReport(
       const loc = formatFindingLocation(s.finding);
       const reason = s.directive.reason ? ` — ${s.directive.reason}` : " (no reason given)";
       lines.push(
-        `  ${c("dim", "•", useColor)} [${s.finding.rule}] ${loc} via @bend-${s.directive.kind}${reason}`,
+        `  ${c("dim", "•", useColor)} [${s.finding.rule}] ${loc} via @creak-${s.directive.kind}${reason}`,
       );
     }
     lines.push("");
@@ -108,7 +108,7 @@ export function formatCheckReport(
     );
     for (const u of report.unreasonedIgnores) {
       const loc = u.source ? `${u.source.file}:${u.source.line}` : u.elementSelector ?? "DOM";
-      lines.push(`  • ${loc}: @bend-${u.kind} ${u.rule}`);
+      lines.push(`  • ${loc}: @creak-${u.kind} ${u.rule}`);
     }
     lines.push("");
   }
@@ -119,7 +119,7 @@ export function formatCheckReport(
     c("dim", `${report.summary.suppressed} suppressed`, useColor),
   ];
   if (report.summary.unusedExpects > 0) {
-    parts.push(c("red", `${report.summary.unusedExpects} unused @bend-expect`, useColor));
+    parts.push(c("red", `${report.summary.unusedExpects} unused @creak-expect`, useColor));
   }
   lines.push(`${c("bold", "Summary:", useColor)} ${parts.join(" · ")}`);
 

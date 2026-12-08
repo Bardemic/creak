@@ -1,4 +1,4 @@
-import type { Finding } from "@bend/core";
+import type { Finding } from "@creak/core";
 import type { PageSession } from "../cdp.ts";
 
 export interface CollisionClipOptions {
@@ -26,7 +26,7 @@ export async function runCollisionClipProbe(
   if (!opts.checkTextCollision && !opts.checkSilentTextClip && !opts.checkContainerOverflow) return [];
 
   const findings = await page.evaluate<Finding[]>(`(() => {
-    const B = window.__bend;
+    const B = window.__creak;
     const out = [];
     const seen = new Set();
     const vpName = ${JSON.stringify(opts.viewportName)};
@@ -98,49 +98,45 @@ export async function runCollisionClipProbe(
           range.selectNodeContents(node);
           const rects = Array.from(range.getClientRects()).filter(r => r.width >= 6 && r.height >= 6);
           if (rects.length === 0) continue;
-          // Clamp text glyph rect to any overflow-hidden / clip container (so ellipsis-truncated
-          // text nodes don't report their unclipped DOM text width as a false collision!)
-          let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-          for (const r of rects) {
-            if (r.left < left) left = r.left;
-            if (r.top < top) top = r.top;
-            if (r.right > right) right = r.right;
-            if (r.bottom > bottom) bottom = r.bottom;
-          }
-          // When a single-line heading/metric uses tight line-height (e.g. 40px font with line-height: 0.9),
-          // Range.getClientRects() returns the font em-box which extends past the actual line box — trim excess overhang!
+          // Evaluate each line fragment rect separately so wrapped inline elements (e.g. multi-line <code> inside <p>)
+          // never merge into a giant bounding box that falsely overlaps inline siblings on an adjacent line.
           const lh = parseFloat(cs.lineHeight);
-          const boxH = bottom - top;
-          if (!Number.isNaN(lh) && lh > 0 && rects.length === 1 && lh < boxH - 1) {
-            const trim = (boxH - lh) / 2;
-            top += trim;
-            bottom -= trim;
-          }
-          let clipAnc = el;
-          let clipHops = 0;
-          while (clipAnc && clipAnc !== document.body && clipHops < 4) {
-            const acs = getComputedStyle(clipAnc);
-            if (acs.overflowX === "hidden" || acs.overflowX === "clip") {
-              const ar = clipAnc.getBoundingClientRect();
-              left = Math.max(left, ar.left);
-              right = Math.min(right, ar.right);
+          for (const rawR of rects) {
+            let left = rawR.left, top = rawR.top, right = rawR.right, bottom = rawR.bottom;
+            // When a single-line heading/metric uses tight line-height (e.g. 40px font with line-height: 0.9),
+            // Range.getClientRects() returns the font em-box which extends past the actual line box — trim excess overhang!
+            const boxH = bottom - top;
+            if (!Number.isNaN(lh) && lh > 0 && lh < boxH - 1) {
+              const trim = (boxH - lh) / 2;
+              top += trim;
+              bottom -= trim;
             }
-            if (acs.overflowY === "hidden" || acs.overflowY === "clip") {
-              const ar = clipAnc.getBoundingClientRect();
-              top = Math.max(top, ar.top);
-              bottom = Math.min(bottom, ar.bottom);
+            let clipAnc = el;
+            let clipHops = 0;
+            while (clipAnc && clipAnc !== document.body && clipHops < 4) {
+              const acs = getComputedStyle(clipAnc);
+              if (acs.overflowX === "hidden" || acs.overflowX === "clip") {
+                const ar = clipAnc.getBoundingClientRect();
+                left = Math.max(left, ar.left);
+                right = Math.min(right, ar.right);
+              }
+              if (acs.overflowY === "hidden" || acs.overflowY === "clip") {
+                const ar = clipAnc.getBoundingClientRect();
+                top = Math.max(top, ar.top);
+                bottom = Math.min(bottom, ar.bottom);
+              }
+              clipAnc = clipAnc.parentElement;
+              clipHops++;
             }
-            clipAnc = clipAnc.parentElement;
-            clipHops++;
+            if (right - left < 6 || bottom - top < 6) continue;
+            items.push({
+              el,
+              kind: "text",
+              rect: { left, top, right, bottom, width: right - left, height: bottom - top },
+              text: txt.slice(0, 40),
+              z: parseInt(cs.zIndex, 10) || 0,
+            });
           }
-          if (right - left < 6 || bottom - top < 6) continue;
-          items.push({
-            el,
-            kind: "text",
-            rect: { left, top, right, bottom, width: right - left, height: bottom - top },
-            text: txt.slice(0, 40),
-            z: parseInt(cs.zIndex, 10) || 0,
-          });
         }
       }
 
@@ -797,7 +793,7 @@ export async function runCollisionClipProbe(
   // ------------------------------------------------------------------
   if (opts.exploreDisclosures && opts.checkTextCollision) {
     const triggers = await page.evaluate<Array<{ selector: string; cx: number; cy: number }>>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const els = Array.from(document.querySelectorAll('[aria-haspopup="menu"], [aria-haspopup="listbox"], [aria-haspopup="dialog"]'));
       const out = [];
       for (const el of els) {
@@ -816,7 +812,7 @@ export async function runCollisionClipProbe(
         await page.waitFrames(2);
 
         const popIssues = await page.evaluate<Finding[]>(`(() => {
-          const B = window.__bend;
+          const B = window.__creak;
           const out = [];
           const vw = window.innerWidth;
           const vh = window.innerHeight;

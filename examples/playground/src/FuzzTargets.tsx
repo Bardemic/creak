@@ -10,7 +10,7 @@ export interface PromoBannerProps {
 }
 
 /**
- * Sample parameterized React/TS component for testing Tier 2 (`bend fuzz`) and Tier 3 (`bend lint`).
+ * Sample parameterized React/TS component for testing Tier 2 (`creak fuzz`) and Tier 3 (`creak lint`).
  * Deliberately includes a tight fixed-height banner (causes text-collision under longer copy),
  * a silent mid-glyph clip box, and a Tailwind hover-contrast trap!
  */

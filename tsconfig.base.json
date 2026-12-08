@@ -15,14 +15,14 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@bend/core": ["packages/core/src/index.ts"],
-      "@bend/probe": ["packages/probe/src/index.ts"],
-      "@bend/fuzz": ["packages/fuzz/src/index.ts"],
-      "@bend/lint": ["packages/lint/src/index.ts"],
-      "@bend/vite-plugin": ["packages/vite-plugin/src/index.ts"],
-      "@bend/compiler": ["packages/compiler/src/index.ts"],
-      "@bend/theme": ["packages/theme/src/index.ts"],
-      "@bend/ui": ["packages/ui/src/index.tsx"]
+      "@creak/core": ["packages/core/src/index.ts"],
+      "@creak/probe": ["packages/probe/src/index.ts"],
+      "@creak/fuzz": ["packages/fuzz/src/index.ts"],
+      "@creak/lint": ["packages/lint/src/index.ts"],
+      "@creak/vite-plugin": ["packages/vite-plugin/src/index.ts"],
+      "@creak/compiler": ["packages/compiler/src/index.ts"],
+      "@creak/theme": ["packages/theme/src/index.ts"],
+      "@creak/ui": ["packages/ui/src/index.tsx"]
     }
   }
 }

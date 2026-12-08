@@ -5,9 +5,9 @@ import path from "node:path";
 import { analyzeReactComponents } from "../src/prop-analyzer.ts";
 import { generateFuzzMatrix, shrinkFailingString } from "../src/matrix.ts";
 
-describe("@bend/fuzz TS prop analyzer & matrix generator", () => {
+describe("@creak/fuzz TS prop analyzer & matrix generator", () => {
   test("extracts union variants, booleans, and semantic string props from a TSX component", () => {
-    const tmpFile = path.join(os.tmpdir(), `bend-fuzz-test-${Date.now()}.tsx`);
+    const tmpFile = path.join(os.tmpdir(), `creak-fuzz-test-${Date.now()}.tsx`);
     writeFileSync(
       tmpFile,
       `

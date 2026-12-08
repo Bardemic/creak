@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .bend/
+.creak/
 .bun-cache/
 .wrangler/
 .scratch/

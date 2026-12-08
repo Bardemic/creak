@@ -83,4 +83,19 @@ describe("color & APCA contrast", () => {
     expect(suggestContrastingTextHex(parseCssColor("#f4f4f5")!)).toBe("#18181b");
     expect(suggestContrastingTextHex(parseCssColor("#18181b")!)).toBe("#fafafa");
   });
+
+  test("strictA11y accepts readable Tailwind dark slate-400 on slate-900 while still catching WCAG AA & APCA polarity failures", () => {
+    const t = requiredContrastThresholds({ fontSizePx: 12, fontWeight: 500, strictA11y: true });
+    // Tailwind slate-400 (#90a1b9) on slate-900 (#0f172b): WCAG 6.8:1, APCA Lc ~51 -> passes strictA11y
+    const slate400 = parseCssColor("#90a1b9")!;
+    const slate900 = parseCssColor("#0f172b")!;
+    expect(wcagContrastRatio(slate400, slate900)).toBeGreaterThanOrEqual(t.minWcag);
+    expect(Math.abs(apcaContrast(slate400, slate900))).toBeGreaterThanOrEqual(t.minApcaLc);
+
+    // Emerald-600 (#009966) on white (#ffffff): WCAG 3.69:1 < 4.5 -> fails strictA11y WCAG AA
+    expect(wcagContrastRatio(parseCssColor("#009966")!, parseCssColor("#ffffff")!)).toBeLessThan(t.minWcag);
+
+    // Red-500 (#ef4444) on pure black (#000000): WCAG 5.26:1 >= 4.5, APCA Lc ~38 < 45 -> fails strictA11y APCA polarity trap
+    expect(Math.abs(apcaContrast(parseCssColor("#ef4444")!, parseCssColor("#000000")!))).toBeLessThan(t.minApcaLc);
+  });
 });

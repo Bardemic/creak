@@ -13,7 +13,7 @@ const AVATAR_SVG_DATA_URI =
     '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="32" fill="#18181b"/><text x="32" y="39" text-anchor="middle" fill="#fff" font-size="22" font-family="sans-serif">BP</text></svg>',
   );
 
-export const BEND_FN_SENTINEL = "__BEND_FN__";
+export const CREAK_FN_SENTINEL = "__CREAK_FN__";
 
 type ValueMode = "normal" | "long" | "empty" | "i18n";
 
@@ -80,7 +80,7 @@ function synthesizeValue(
     case "literal":
       return schema.value;
     case "function":
-      return BEND_FN_SENTINEL;
+      return CREAK_FN_SENTINEL;
     case "union": {
       const first = schema.members[0];
       return first ? synthesizeValue(first, propName, mode) : undefined;

@@ -1,17 +1,17 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { Finding, ViewportSpec } from "@bend/core";
+import type { Finding, ViewportSpec } from "@creak/core";
 import type { PageSession } from "./cdp.ts";
 
 const ANNOTATOR_SCRIPT = `(() => {
-  window.__bendClearOverlay = () => {
-    document.getElementById("__bend-annot-overlay")?.remove();
+  window.__creakClearOverlay = () => {
+    document.getElementById("__creak-annot-overlay")?.remove();
   };
 
-  window.__bendDrawOverlay = (items) => {
-    window.__bendClearOverlay();
+  window.__creakDrawOverlay = (items) => {
+    window.__creakClearOverlay();
     const layer = document.createElement("div");
-    layer.id = "__bend-annot-overlay";
+    layer.id = "__creak-annot-overlay";
     layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483647;";
     document.body.appendChild(layer);
 
@@ -139,10 +139,10 @@ export async function annotateFindings(
       if (isDarkFinding) {
         await page.setColorScheme("dark");
         await page.evaluate(`(() => {
-          let style = document.getElementById("__bend-freeze-transitions");
+          let style = document.getElementById("__creak-freeze-transitions");
           if (!style) {
             style = document.createElement("style");
-            style.id = "__bend-freeze-transitions";
+            style.id = "__creak-freeze-transitions";
             style.textContent = "*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; }";
             document.head.appendChild(style);
           }
@@ -177,7 +177,7 @@ export async function annotateFindings(
         const label = `[${f.rule}] ${loc} — ${f.symptom.slice(0, 72)}`;
 
         await page.evaluate(
-          `window.__bendDrawOverlay(${JSON.stringify([{ selector: f.where.selector, severity: f.severity, label }])})`,
+          `window.__creakDrawOverlay(${JSON.stringify([{ selector: f.where.selector, severity: f.severity, label }])})`,
         );
         await page.waitFrames(1);
 
@@ -204,10 +204,10 @@ export async function annotateFindings(
               document.documentElement.setAttribute("data-theme", "light");
             }
             void document.documentElement.offsetHeight;
-            document.getElementById("__bend-freeze-transitions")?.remove();
+            document.getElementById("__creak-freeze-transitions")?.remove();
           })()`).catch(() => {});
         }
-        await page.evaluate(`window.__bendClearOverlay()`).catch(() => {});
+        await page.evaluate(`window.__creakClearOverlay()`).catch(() => {});
       }
     }
   }

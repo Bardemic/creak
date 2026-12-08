@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { applySuppressions } from "@bend/core";
+import { applySuppressions } from "@creak/core";
 import { analyzeCssFile } from "../src/css-analyzer.ts";
 import { analyzeTsxFile } from "../src/tsx-analyzer.ts";
 
-describe("@bend/lint static TS + Tailwind + CSS analyzer", () => {
+describe("@creak/lint static TS + Tailwind + CSS analyzer", () => {
   test("catches Tailwind hover contrast flip, missing min-w-0, outline-none, transition-all, 100vh, and <16px input", () => {
     const code = `
       export function Card() {
@@ -44,12 +44,12 @@ describe("@bend/lint static TS + Tailwind + CSS analyzer", () => {
     expect(ids.has("viewport-100vh")).toBe(true);
   });
 
-  test("honors @bend-ignore comments in static lint", () => {
+  test("honors @creak-ignore comments in static lint", () => {
     const code = [
       "export function Demo() {",
       "  return (",
       "    <div>",
-      "      {/* @bend-ignore layout-animation -- intentional smooth panel */}",
+      "      {/* @creak-ignore layout-animation -- intentional smooth panel */}",
       '      <button className="transition-all">Go</button>',
       "    </div>",
       "  );",

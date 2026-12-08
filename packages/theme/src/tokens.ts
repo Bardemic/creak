@@ -154,7 +154,7 @@ export class ThemeContrastError extends Error {
   constructor(themeName: string, violations: readonly ContrastViolation[]) {
     const lines = violations.map((v) => `  - ${v.message}`);
     super(
-      `Bend Theme "${themeName}" failed compile-time WCAG 2.1 AA + APCA contrast verification (${violations.length} violation${violations.length === 1 ? '' : 's'}):\n${lines.join('\n')}`,
+      `Creak Theme "${themeName}" failed compile-time WCAG 2.1 AA + APCA contrast verification (${violations.length} violation${violations.length === 1 ? '' : 's'}):\n${lines.join('\n')}`,
     );
     this.name = 'ThemeContrastError';
     this.themeName = themeName;
@@ -169,32 +169,32 @@ export const DEFAULT_TYPOGRAPHY: ThemeTypography = {
   mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
 };
 
-export const TOKEN_CSS_VAR_MAP: Readonly<Record<ModeTokenKey, `--bend-${string}`>> = {
-  surface: '--bend-surface',
-  surfaceRaised: '--bend-surface-raised',
-  surfaceSunken: '--bend-surface-sunken',
-  border: '--bend-border',
-  borderStrong: '--bend-border-strong',
-  ink: '--bend-ink',
-  inkMuted: '--bend-ink-muted',
-  inkSubtle: '--bend-ink-subtle',
-  accent: '--bend-accent',
-  accentHover: '--bend-accent-hover',
-  inkOnAccent: '--bend-ink-on-accent',
-  accentSoft: '--bend-accent-soft',
-  inkOnAccentSoft: '--bend-ink-on-accent-soft',
-  danger: '--bend-danger',
-  inkOnDanger: '--bend-ink-on-danger',
-  dangerSoft: '--bend-danger-soft',
-  inkOnDangerSoft: '--bend-ink-on-danger-soft',
-  success: '--bend-success',
-  inkOnSuccess: '--bend-ink-on-success',
-  warning: '--bend-warning',
-  inkOnWarning: '--bend-ink-on-warning',
-  focusRing: '--bend-focus-ring',
+export const TOKEN_CSS_VAR_MAP: Readonly<Record<ModeTokenKey, `--creak-${string}`>> = {
+  surface: '--creak-surface',
+  surfaceRaised: '--creak-surface-raised',
+  surfaceSunken: '--creak-surface-sunken',
+  border: '--creak-border',
+  borderStrong: '--creak-border-strong',
+  ink: '--creak-ink',
+  inkMuted: '--creak-ink-muted',
+  inkSubtle: '--creak-ink-subtle',
+  accent: '--creak-accent',
+  accentHover: '--creak-accent-hover',
+  inkOnAccent: '--creak-ink-on-accent',
+  accentSoft: '--creak-accent-soft',
+  inkOnAccentSoft: '--creak-ink-on-accent-soft',
+  danger: '--creak-danger',
+  inkOnDanger: '--creak-ink-on-danger',
+  dangerSoft: '--creak-danger-soft',
+  inkOnDangerSoft: '--creak-ink-on-danger-soft',
+  success: '--creak-success',
+  inkOnSuccess: '--creak-ink-on-success',
+  warning: '--creak-warning',
+  inkOnWarning: '--creak-ink-on-warning',
+  focusRing: '--creak-focus-ring',
 } as const;
 
-export type TokenCssVar = `var(--bend-${string})`;
+export type TokenCssVar = `var(--creak-${string})`;
 
 export function tokenVar(key: ModeTokenKey): TokenCssVar {
   return `var(${TOKEN_CSS_VAR_MAP[key]})` as TokenCssVar;
@@ -308,7 +308,7 @@ export function verifyTheme(input: ThemeInput): ThemeVerificationResult {
 }
 
 export interface VerifiedTheme {
-  readonly __brand: 'BendVerifiedTheme';
+  readonly __brand: 'CreakVerifiedTheme';
   readonly name: string;
   readonly light: ModeTokens;
   readonly dark: ModeTokens;
@@ -332,8 +332,8 @@ export function generateThemeCss(
   return [
     `:root, [data-theme="light"] {`,
     `  color-scheme: light;`,
-    `  --bend-font-sans: ${typography.sans};`,
-    `  --bend-font-mono: ${typography.mono};`,
+    `  --creak-font-sans: ${typography.sans};`,
+    `  --creak-font-mono: ${typography.mono};`,
     renderBlock(light),
     `}`,
     ``,
@@ -354,7 +354,7 @@ export interface DefineThemeOptions {
 }
 
 /**
- * Defines and verifies a BendStart design token theme.
+ * Defines and verifies a CreakStart design token theme.
  * Throws `ThemeContrastError` immediately if any semantic (fg, bg) pair in
  * `light` or `dark` fails WCAG 2.1 AA or APCA contrast requirements.
  */
@@ -381,7 +381,7 @@ export function defineTheme(
   const cssText = generateThemeCss(light, dark, typography);
 
   return Object.freeze({
-    __brand: 'BendVerifiedTheme',
+    __brand: 'CreakVerifiedTheme',
     name: input.name,
     light,
     dark,
@@ -394,10 +394,10 @@ export function defineTheme(
 }
 
 /**
- * Default verified Bend light/dark palette passing all 38 semantic WCAG 2.1 AA + APCA pairs.
+ * Default verified Creak light/dark palette passing all 38 semantic WCAG 2.1 AA + APCA pairs.
  */
-export const defaultBendTheme = defineTheme({
-  name: 'BendDefault',
+export const defaultCreakTheme = defineTheme({
+  name: 'CreakDefault',
   light: {
     surface: '#f8fafc',
     surfaceRaised: '#ffffff',
@@ -457,7 +457,7 @@ export function applyThemeToDocument(
   mode: ThemeMode = 'light',
   doc: Document = document,
 ): void {
-  const styleId = 'bend-theme-tokens';
+  const styleId = 'creak-theme-tokens';
   let styleEl = doc.getElementById(styleId) as HTMLStyleElement | null;
   if (!styleEl) {
     styleEl = doc.createElement('style');

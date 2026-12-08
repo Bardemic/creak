@@ -326,9 +326,9 @@ export function requiredContrastThresholds(opts: {
   }
 
   if (isLarge) {
-    return { minApcaLc: 45, minWcag: 3.0 };
+    return { minApcaLc: 35, minWcag: 3.0 };
   }
-  return { minApcaLc: 60, minWcag: 4.5 };
+  return { minApcaLc: 45, minWcag: 4.5 };
 }
 
 /**

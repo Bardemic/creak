@@ -12,16 +12,16 @@ import {
   executionPlan,
   jsxProgram,
   measuredTruncation,
-} from "@bend/compiler";
+} from "@creak/compiler";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "../../..");
 const BENCH_ROOT = path.join(REPO_ROOT, "benchmarks");
 const FIXED_ROOT = path.join(REPO_ROOT, "benchmarks-fixed");
 const SOL_BEFORE = path.join(BENCH_ROOT, "sol-data");
 const SOL_AFTER = path.join(FIXED_ROOT, "sol-data");
-const EXTERNAL_APP = process.env.BEND_EXTERNAL_APP;
+const EXTERNAL_APP = process.env.CREAK_EXTERNAL_APP;
 
-describe("@bend/compiler — AST/JSX, CSS, Router & v2 precision tune-ups", () => {
+describe("@creak/compiler — AST/JSX, CSS, Router & v2 precision tune-ups", () => {
   test("distinguishes static literals & mapped constant nav labels from dynamic bindings", () => {
     const files = [
       {

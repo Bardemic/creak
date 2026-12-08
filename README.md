@@ -1,101 +1,60 @@
-# bend
+# creak
 
-Framework-aware UI craft compiler, design-token verifier, and live Chrome CDP probe for React/TypeScript engineers and AI coding agents — built on Bun, the TypeScript Compiler API, PostCSS, and raw Chrome DevTools Protocol (CDP).
+Catch broken UI before you ship.
 
-## Architecture
+Coding agents are great at building features, but bad at noticing unreadable contrast, clipped buttons, or broken mobile layouts. **creak** inspects your React app automatically—combining fast static TypeScript, CSS, and Tailwind analysis with a live Chrome CDP probe—and tells your agent the exact cause without flooding it with false positives.
 
-Bend combines **compile-time static understanding** (AST/JSX, CSS Modules, Tailwind v3/v4, TanStack Router) with **live browser verification**:
-
-- **Compiler & Router Harness (`bend analyze <dir>`)** — Parses TSX/JSX, CSS/CSS Modules, Tailwind utilities, and TanStack Router trees in milliseconds without executing app code. Classifies dynamic `{expr}` stress slots vs static chrome, extracts exact CSS + Tailwind shape-transition widths (`bp-1 / bp / bp+1`), verifies light/dark WCAG + APCA contrast (including `.dark` overrides, `.app.dark` token scopes, icon-only 3:1 floors, and JSX-ancestry inherited backgrounds), and catches horizontal scroll focus clipping, identifier wrapping, nested interactive elements, unguarded input overlays, missing focus indicators, small targets, truncated atomic identifiers, and pluralization bugs.
-- **Compile-Time Verified Tokens (`@bend/theme`)** — `defineTheme()` verifies semantic foreground/background pairs against both WCAG 2.1 AA and polarity-aware APCA-W3 in light and dark modes, suggests darkening surfaces when foregrounds are `#ffffff`, and emits `--bend-*` CSS custom properties.
-- **Optional Invariant-Safe Primitives (`@bend/ui`)** — Thin React primitives (`ScrollTabs`, `Tab`, `Row`, `Cluster`, `Icon`, `FieldGrid`, `FieldRow`, `NavLink`, `ActionButton`, `Text`, `Dialog`) that prevent horizontal scroll focus clipping, icon squishing, and missing dialog focus restoration by construction.
-- **Tier 1 — Live Adversarial CDP Probe (`bend check <url>` / `bend verify <id>`)** — Warm Chromium CDP daemon probing **State × Data × Time/Network × Viewport** with dual-render glyph-mask APCA contrast, collision & silent clipping checks, cold-load shift replay, React Fiber source mapping, and live counterfactual fix verification. Includes `createCdpBrowserAdapter` to drive `@bend/compiler`'s `verifyInBrowser()` over CDP without Playwright.
-- **Tier 2 — TypeScript-Driven Component Fuzzer (`bend fuzz <Component.tsx>`)** — Synthesizes adversarial prop matrices from TypeScript `Props` interfaces, mounts in Chromium via `Bun.build`, sweeps widths, and shrinks failing strings via grapheme binary search.
-- **Tier 3 — Static Guard (`bend lint [paths...]`)** — Sub-second static TS/JSX + Tailwind + CSS linter sharing rule IDs and `@bend-ignore` / `@bend-expect` suppressions with live checks.
-
-## Packages
-
-| Package | Path | Role |
-| --- | --- | --- |
-| `@bend/compiler` | [`packages/compiler`](packages/compiler) | AST/JSX dynamic-slot analyzer, CSS/Modules & Tailwind v3/v4 analyzer, TanStack Router discovery, Vite dev plugin, and browser harness |
-| `@bend/theme` | [`packages/theme`](packages/theme) | Compile-time WCAG 2.1 AA + APCA-W3 semantic token verifier (`defineTheme`, `defaultBendTheme`, `toCssVariables`) |
-| `@bend/ui` | [`packages/ui`](packages/ui) | Thin, optional, compiler-verified React UI primitives (`@bend/ui/styles.css`) |
-| `@bend/core` | [`packages/core`](packages/core) | Shared rule registry, APCA/WCAG color math, suppression resolver, config loader, and report formatters |
-| `@bend/probe` | [`packages/probe`](packages/probe) | Raw Chromium CDP daemon, live adversarial probes, and `createCdpBrowserAdapter` |
-| `@bend/fuzz` | [`packages/fuzz`](packages/fuzz) | TypeScript prop analyzer, matrix synthesizer, grapheme shrinker, and component mount harness |
-| `@bend/lint` | [`packages/lint`](packages/lint) | Fast static TS/JSX + Tailwind + CSS linter |
-| `@bend/vite-plugin` | [`packages/vite-plugin`](packages/vite-plugin) | Dev-only JSX source stamper, `@bend-ignore`/`@bend-expect` compiler, Dev HUD, and `bendCompiler` re-export |
-| `@bend/cli` | [`packages/cli`](packages/cli) | Unified `bend` CLI (`analyze`, `check`, `verify`, `fuzz`, `lint`, `rules`, `daemon`) |
+Website: [creak.page](https://creak.page)
 
 ## Quick Start
 
 ```bash
-bun install
+git clone https://github.com/Bardemic/creak.git
+cd creak && bun install
 
-# Compiler: AST/JSX + CSS/Modules + Tailwind + TanStack Router analysis
-bun run bend analyze ./path/to/app
-bun run bend analyze ./path/to/app --fixtures ./bend.fixtures.ts --json
+# Static analysis (~100ms, zero browser)
+bun run creak analyze ./path/to/react-app
 
-# Static lint (<100ms, no browser)
-bun run bend lint examples/playground/src
+# Live browser probe across viewports & light/dark themes
+bun run creak check http://localhost:5173 --fail-on warn
 
-# TypeScript-driven React component fuzzing + shrinking
-bun run bend fuzz examples/playground/src/FuzzTargets.tsx
-
-# Live CDP probe against a running app
-bun run playground
-bun run bend check http://localhost:4173 --show-suppressed
-bun run bend verify <finding-id>
+# Strict WCAG 2.1 AA + APCA accessibility check
+bun run creak check http://localhost:5173 --strict-a11y --fail-on warn
 ```
 
-### Vite Plugin, Verified Theme & Primitives
+## Controlled A/B Results (Cheap Models)
 
-```ts
-// vite.config.ts
-import { bendCompiler } from "@bend/vite-plugin";
+Same prompt, same model, isolated workspaces—comparing builds without `creak` vs with `creak`:
 
-// theme.ts — compile-time verified light/dark WCAG + APCA tokens
-import { defineTheme, defaultBendTheme, toCssVariables } from "@bend/theme";
+| Model | App | Without `creak` (Static / Live / Overflow widths) | With `creak` (Static / Live / Overflow widths) | Active Tokens (Ctrl → Creak) | False Positives Reported |
+| --- | --- | --- | --- | --- | --- |
+| Claude Haiku 5.5 | PulseCheck | `2` / `7` (3E, 4W) / `0` | **`0` / `0` / `0`** | `230k → 243k` (+5.6%) | 0 |
+| Gemini 4 Hydrogen | HookForge | `21` / `43` (7E, 36W) / `0` | **`0` / `0` / `0`** | `124k → 242k` (+95%) | 0 |
+| GPT-6 Luna | TickGrid | `22` / `83` (66E, 17W) / `4` | **`0` / `0` / `0`** | `57k → 184k` (+221%) | 0 |
 
-// Optional invariant-safe primitives (import "@bend/ui/styles.css")
-import { ScrollTabs, Tab, FieldGrid, FieldRow, Text, Dialog } from "@bend/ui";
-```
-
-## Benchmarks & Evals
-
-`benchmarks/` and `benchmarks-fixed/` contain 12 real React/Vite apps (Phase 1 blind builds vs Phase 2 cleaned-up builds across plain CSS, minified CSS, and Tailwind v4) used to continuously benchmark precision, recall, and speed.
+## Eval Suites
 
 ```bash
-# Typecheck + full unit test suite (74 tests across 10 files)
-bun run typecheck
-bun run test
-
-# Visual Craft Lab precision/recall gate (0 FP, 13/13 recall)
-bun run test:lab
-
-# Static compiler benchmark across all 24 Before/After benchmark apps
-bun run eval:compiler
-
-# Live Chrome CDP sweep at compiler-discovered shape-transition widths
-bun run eval:live
+bun run typecheck      # Strict TypeScript check across all packages
+bun run test           # Unit, adversarial FP torture (37/37), recall (29/29) & live probe tests
+bun run test:lab       # Live Chrome precision/recall lab (0 FP, 13/13 recall)
+bun run eval:compiler  # 24-app static compiler benchmark (51/51 recall, 18/18 trap gates)
+bun run eval:live      # 12-app live Chrome breakpoint-edge sweep (Before vs After)
+bun run eval:ab        # 6-app controlled cheap-model A/B benchmark (Control vs Treatment)
+bun run eval:all       # Full end-to-end verification suite
 ```
 
-Current compiler eval (`bun run eval:compiler`):
+## Workspace Packages
 
-- **100.0% static recall (`51/51`)** vs v1 `@bend/lint` across all 12 benchmark apps
-- **99.5% audited precision** (`0.5%` FP rate) across the 6 lower-model benchmark apps
-- **18/18 built-in precision trap gates passing** (zero backdrop scrim, icon-only, `.dark` override, `::after`, `<label>` checkbox, `"X of Y"` fraction, gradient, or `:focus-within` false positives)
-- **~100ms average per benchmark app** with `8–18` CSS + Tailwind transition viewports extracted automatically
+- [`@creak/compiler`](packages/compiler) — TypeScript AST/JSX, CSS/CSS Modules, Tailwind v3/v4, and TanStack Router analyzer + breakpoint-edge harness
+- [`@creak/probe`](packages/probe) — Warm Chrome CDP daemon, live state/contrast/layout probes, and counterfactual fix verification
+- [`@creak/lint`](packages/lint) — Sub-second static JSX/Tailwind/CSS craft linter with `@creak-ignore` / `@creak-expect` suppressions
+- [`@creak/theme`](packages/theme) — Compile-time WCAG 2.1 AA + APCA-W3 design token verifier
+- [`@creak/ui`](packages/ui) — Thin React layout & navigation primitives that prevent focus-clip and squish by construction
+- [`@creak/fuzz`](packages/fuzz) — TypeScript props-driven component fuzzer with grapheme shrinking
+- [`@creak/vite-plugin`](packages/vite-plugin) — Zero-config Vite source attribution and suppression compiler
+- [`@creak/cli`](packages/cli) — Unified CLI (`analyze`, `check`, `verify`, `lint`, `fuzz`, `rules`, `daemon`)
 
-## TS-Style Suppressions
+## License
 
-Supported across `bend check`, `bend fuzz`, and `bend lint`:
-
-```tsx
-{/* @bend-ignore state-contrast -- intentionally muted watermark */}
-<span className="watermark-muted">Draft v0.1</span>
-
-{/* @bend-ignore state-contrast@hover -- custom fade */}
-{/* @bend-expect numeric-jitter -- migrating to tabular-nums */}
-{/* @bend-ignore-file touch-hover -- desktop-only internal tool */}
-```
+MIT

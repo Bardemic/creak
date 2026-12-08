@@ -3,7 +3,7 @@ import { runCheck } from "../packages/probe/src/runner";
 import { stopDaemon } from "../packages/probe/src/chrome";
 
 const LAB_DIR = path.resolve(import.meta.dir, "../examples/visual-craft-lab");
-const PORT = Number(process.env.BEND_LAB_PORT ?? 4175);
+const PORT = Number(process.env.CREAK_LAB_PORT ?? 4175);
 const BASE_URL = `http://localhost:${PORT}`;
 
 const EXPECTED_BROKEN_RULES = [

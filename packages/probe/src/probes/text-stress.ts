@@ -1,4 +1,4 @@
-import type { Finding } from "@bend/core";
+import type { Finding } from "@creak/core";
 import type { PageSession } from "../cdp.ts";
 
 export interface TextStressOptions {
@@ -25,7 +25,7 @@ export async function runTextStressProbe(
   }
 
   const rawFindings = await page.evaluate<Finding[]>(`(() => {
-    const B = window.__bend;
+    const B = window.__creak;
     const findings = [];
     const seen = new Set();
     const vpName = ${JSON.stringify(opts.viewportName)};
@@ -35,7 +35,7 @@ export async function runTextStressProbe(
     // 1. control-text-wrap: compact buttons / badges / tabs wrapping to 2+ lines
     // ------------------------------------------------------------------
     if (${JSON.stringify(opts.checkControlWrap)}) {
-      const controlSel = 'button, a[role="button"], [role="tab"], [data-bend-control="pill"], span.badge, span[class*="rounded-full"]';
+      const controlSel = 'button, a[role="button"], [role="tab"], [data-creak-control="pill"], span.badge, span[class*="rounded-full"]';
       const controls = Array.from(document.querySelectorAll(controlSel));
       for (const el of controls) {
         if (!B.isVisible(el)) continue;

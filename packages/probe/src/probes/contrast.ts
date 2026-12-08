@@ -10,7 +10,7 @@ import {
   type ElementRef,
   type Finding,
   type RGBA,
-} from "@bend/core";
+} from "@creak/core";
 import type { PNG } from "pngjs";
 import type { PageSession } from "../cdp.ts";
 import { sourceOrSelectorKey } from "../source-map.ts";
@@ -213,7 +213,7 @@ interface DarkModeEnv {
  * Measured dark-mode strategy detection: tests html.dark, app-root .dark (e.g. .app.dark),
  * [data-theme="dark"], and prefers-color-scheme: dark against a 40-element sample, preferring
  * strategies that actually darken the main app container background. Caches the result on
- * `window.__bendDarkModeStrategy` / `window.__bendDarkModeAppRoot` and restores original state.
+ * `window.__creakDarkModeStrategy` / `window.__creakDarkModeAppRoot` and restores original state.
  */
 async function ensureDarkModeStrategy(
   page: PageSession,
@@ -227,14 +227,14 @@ async function ensureDarkModeStrategy(
     appRootSelector: string | null;
     appRootHadDark: boolean;
   }>(`(() => {
-    const arSel = typeof window.__bendDarkModeAppRoot === "string"
-      ? window.__bendDarkModeAppRoot
+    const arSel = typeof window.__creakDarkModeAppRoot === "string"
+      ? window.__creakDarkModeAppRoot
       : (() => {
           const el = document.querySelector(".app") || document.querySelector("#root > div") || document.querySelector("#app > div");
-          return el ? window.__bend.getSelector(el) : null;
+          return el ? window.__creak.getSelector(el) : null;
         })();
     const appRoot = arSel ? document.querySelector(arSel) : null;
-    const rawStrat = window.__bendDarkModeStrategy;
+    const rawStrat = window.__creakDarkModeStrategy;
     const valid = rawStrat === "class" || rawStrat === "app-class" || rawStrat === "data-theme" || rawStrat === "media" || rawStrat === "none";
     return {
       cachedStrategy: valid ? rawStrat : null,
@@ -370,8 +370,8 @@ async function ensureDarkModeStrategy(
     })()`);
 
     await page.evaluate(`(() => {
-      window.__bendDarkModeStrategy = ${JSON.stringify(darkModeStrategy)};
-      window.__bendDarkModeAppRoot = ${JSON.stringify(cached.appRootSelector)};
+      window.__creakDarkModeStrategy = ${JSON.stringify(darkModeStrategy)};
+      window.__creakDarkModeAppRoot = ${JSON.stringify(cached.appRootSelector)};
     })()`);
   }
 
@@ -396,18 +396,18 @@ export async function runContrastProbe(
   // Freeze CSS transitions/animations AND pause rAF canvas loops (e.g. FlickeringGrid)
   // so dual-render pixel diffs compare identical background frames!
   await page.evaluate(`(() => {
-    let style = document.getElementById("__bend-freeze-transitions");
+    let style = document.getElementById("__creak-freeze-transitions");
     if (!style) {
       style = document.createElement("style");
-      style.id = "__bend-freeze-transitions";
+      style.id = "__creak-freeze-transitions";
       style.textContent = "*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; }";
       document.head.appendChild(style);
     }
-    if (!window.__bendOrigRAF) {
-      window.__bendOrigRAF = window.requestAnimationFrame.bind(window);
-      window.__bendPausedRAF = [];
+    if (!window.__creakOrigRAF) {
+      window.__creakOrigRAF = window.requestAnimationFrame.bind(window);
+      window.__creakPausedRAF = [];
       window.requestAnimationFrame = (cb) => {
-        window.__bendPausedRAF.push(cb);
+        window.__creakPausedRAF.push(cb);
         return 0;
       };
     }
@@ -462,7 +462,7 @@ export async function runContrastProbe(
 
       // Collect deduplicated candidate elements by walking ALL visible text nodes (covers div/dd/dt/code/time/shadcn CardTitle!)
       const candidates = await page.evaluate<ContrastCandidate[]>(`(() => {
-        const B = window.__bend;
+        const B = window.__creak;
         const interactiveSel = 'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [role="menuitem"], [tabindex]:not([tabindex="-1"])';
         const DECORATIVE_PUNCT = /^[\\p{P}\\p{S}\\s]+$/u;
 
@@ -999,11 +999,11 @@ export async function runContrastProbe(
               await page.evaluate(`(() => {
                 const el = document.querySelector(${JSON.stringify(cand.selector)});
                 if (!el) return;
-                el.dataset.__bendPrevColor = el.style.getPropertyValue("color");
-                el.dataset.__bendPrevFill = el.style.getPropertyValue("-webkit-text-fill-color");
-                el.dataset.__bendPrevSvgFill = el.style.getPropertyValue("fill");
-                el.dataset.__bendPrevShadow = el.style.getPropertyValue("text-shadow");
-                el.dataset.__bendPrevSvgVis = el.style.getPropertyValue("visibility");
+                el.dataset.__creakPrevColor = el.style.getPropertyValue("color");
+                el.dataset.__creakPrevFill = el.style.getPropertyValue("-webkit-text-fill-color");
+                el.dataset.__creakPrevSvgFill = el.style.getPropertyValue("fill");
+                el.dataset.__creakPrevShadow = el.style.getPropertyValue("text-shadow");
+                el.dataset.__creakPrevSvgVis = el.style.getPropertyValue("visibility");
                 el.style.setProperty("color", "transparent", "important");
                 el.style.setProperty("-webkit-text-fill-color", "transparent", "important");
                 if (${JSON.stringify(stateStyle.isSvgText)}) {
@@ -1012,7 +1012,7 @@ export async function runContrastProbe(
                 }
                 el.style.setProperty("text-shadow", "none", "important");
                 for (const child of el.querySelectorAll("span, strong, em, small, code")) {
-                  child.dataset.__bendPrevFill = child.style.getPropertyValue("-webkit-text-fill-color");
+                  child.dataset.__creakPrevFill = child.style.getPropertyValue("-webkit-text-fill-color");
                   child.style.setProperty("-webkit-text-fill-color", "transparent", "important");
                 }
               })()`);
@@ -1028,20 +1028,20 @@ export async function runContrastProbe(
                     if (val) node.style.setProperty(prop, val);
                     else node.style.removeProperty(prop);
                   };
-                  restore(el, "color", el.dataset.__bendPrevColor);
-                  restore(el, "-webkit-text-fill-color", el.dataset.__bendPrevFill);
-                  restore(el, "fill", el.dataset.__bendPrevSvgFill);
-                  restore(el, "visibility", el.dataset.__bendPrevSvgVis);
-                  restore(el, "text-shadow", el.dataset.__bendPrevShadow);
-                  delete el.dataset.__bendPrevColor;
-                  delete el.dataset.__bendPrevFill;
-                  delete el.dataset.__bendPrevSvgFill;
-                  delete el.dataset.__bendPrevSvgVis;
-                  delete el.dataset.__bendPrevShadow;
+                  restore(el, "color", el.dataset.__creakPrevColor);
+                  restore(el, "-webkit-text-fill-color", el.dataset.__creakPrevFill);
+                  restore(el, "fill", el.dataset.__creakPrevSvgFill);
+                  restore(el, "visibility", el.dataset.__creakPrevSvgVis);
+                  restore(el, "text-shadow", el.dataset.__creakPrevShadow);
+                  delete el.dataset.__creakPrevColor;
+                  delete el.dataset.__creakPrevFill;
+                  delete el.dataset.__creakPrevSvgFill;
+                  delete el.dataset.__creakPrevSvgVis;
+                  delete el.dataset.__creakPrevShadow;
                   for (const child of el.querySelectorAll("span, strong, em, small, code")) {
-                    if ("__bendPrevFill" in child.dataset) {
-                      restore(child, "-webkit-text-fill-color", child.dataset.__bendPrevFill);
-                      delete child.dataset.__bendPrevFill;
+                    if ("__creakPrevFill" in child.dataset) {
+                      restore(child, "-webkit-text-fill-color", child.dataset.__creakPrevFill);
+                      delete child.dataset.__creakPrevFill;
                     }
                   }
                 })()`);
@@ -1110,7 +1110,7 @@ export async function runContrastProbe(
                 await page.evaluate(`(() => {
                   const el = document.querySelector(${JSON.stringify(cand.selector)});
                   if (!el) return;
-                  el.dataset.__bendFixPrev = el.style.getPropertyValue(${JSON.stringify(cssProp)});
+                  el.dataset.__creakFixPrev = el.style.getPropertyValue(${JSON.stringify(cssProp)});
                   el.style.setProperty(${JSON.stringify(cssProp)}, ${JSON.stringify(suggestedHex)}, "important");
                 })()`);
                 await page.waitFrames(1);
@@ -1132,9 +1132,9 @@ export async function runContrastProbe(
                 await page.evaluate(`(() => {
                   const el = document.querySelector(${JSON.stringify(cand.selector)});
                   if (!el) return;
-                  if (el.dataset.__bendFixPrev) el.style.setProperty(${JSON.stringify(cssProp)}, el.dataset.__bendFixPrev);
+                  if (el.dataset.__creakFixPrev) el.style.setProperty(${JSON.stringify(cssProp)}, el.dataset.__creakFixPrev);
                   else el.style.removeProperty(${JSON.stringify(cssProp)});
-                  delete el.dataset.__bendFixPrev;
+                  delete el.dataset.__creakFixPrev;
                 })()`);
               }
             }
@@ -1211,13 +1211,13 @@ export async function runContrastProbe(
       if (typeof document.getAnimations === "function") {
         for (const a of document.getAnimations()) { try { a.finish(); } catch {} }
       }
-      document.getElementById("__bend-freeze-transitions")?.remove();
-      if (window.__bendOrigRAF) {
-        const orig = window.__bendOrigRAF;
-        const queued = Array.isArray(window.__bendPausedRAF) ? window.__bendPausedRAF.slice(0, 20) : [];
+      document.getElementById("__creak-freeze-transitions")?.remove();
+      if (window.__creakOrigRAF) {
+        const orig = window.__creakOrigRAF;
+        const queued = Array.isArray(window.__creakPausedRAF) ? window.__creakPausedRAF.slice(0, 20) : [];
         window.requestAnimationFrame = orig;
-        delete window.__bendOrigRAF;
-        delete window.__bendPausedRAF;
+        delete window.__creakOrigRAF;
+        delete window.__creakPausedRAF;
         for (const cb of queued) {
           try { orig(cb); } catch {}
         }
@@ -1359,14 +1359,14 @@ async function sampleInputBgPixel(
     const r = el.getBoundingClientRect();
     if (r.width < 8 || r.height < 8) return null;
     // Hide placeholder/value glyphs via CSS ONLY so :placeholder-shown stays true (preserving gradient rules)!
-    let st = document.getElementById("__bend-ph-sample-style");
+    let st = document.getElementById("__creak-ph-sample-style");
     if (!st) {
       st = document.createElement("style");
-      st.id = "__bend-ph-sample-style";
-      st.textContent = "[data-bend-ph-sample]::placeholder { color: transparent !important; opacity: 0 !important; } [data-bend-val-sample] { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }";
+      st.id = "__creak-ph-sample-style";
+      st.textContent = "[data-creak-ph-sample]::placeholder { color: transparent !important; opacity: 0 !important; } [data-creak-val-sample] { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }";
       document.head.appendChild(st);
     }
-    el.setAttribute(${JSON.stringify(hideValueText ? "data-bend-val-sample" : "data-bend-ph-sample")}, "1");
+    el.setAttribute(${JSON.stringify(hideValueText ? "data-creak-val-sample" : "data-creak-ph-sample")}, "1");
     return {
       x: r.x + window.scrollX + Math.min(8, r.width * 0.2),
       y: r.y + window.scrollY + Math.min(4, r.height * 0.2),
@@ -1393,10 +1393,10 @@ async function sampleInputBgPixel(
     await page.evaluate(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)});
       if (el) {
-        el.removeAttribute("data-bend-ph-sample");
-        el.removeAttribute("data-bend-val-sample");
+        el.removeAttribute("data-creak-ph-sample");
+        el.removeAttribute("data-creak-val-sample");
       }
-      document.getElementById("__bend-ph-sample-style")?.remove();
+      document.getElementById("__creak-ph-sample-style")?.remove();
     })()`).catch(() => {});
   }
 }
@@ -1423,7 +1423,7 @@ async function runPlaceholderAndColorSchemeChecks(
     hasNativeControl: boolean;
     firstNativeRef: ElementRef | null;
   }>(`(() => {
-    const B = window.__bend;
+    const B = window.__creak;
     const pickTopmostVisibleDialog = () => {
       const dialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"]')).filter(d => B.isVisible(d));
       if (dialogs.length === 0) return null;
@@ -1759,10 +1759,10 @@ export async function runRestContrastQuickProbe(
   try {
     // Freeze CSS transitions/animations so toggling light/dark does not sample mid-transition colors
     await page.evaluate(`(() => {
-      let style = document.getElementById("__bend-freeze-transitions");
+      let style = document.getElementById("__creak-freeze-transitions");
       if (!style) {
         style = document.createElement("style");
-        style.id = "__bend-freeze-transitions";
+        style.id = "__creak-freeze-transitions";
         style.textContent = "*, *::before, *::after { transition-duration: 0s !important; transition-delay: 0s !important; animation-duration: 0s !important; animation-delay: 0s !important; }";
         document.head.appendChild(style);
       }
@@ -1815,7 +1815,7 @@ export async function runRestContrastQuickProbe(
           hasFilterOrBlend?: boolean;
         }>
       >(`(() => {
-        const B = window.__bend;
+        const B = window.__creak;
         const DECORATIVE_PUNCT = /^[\\p{P}\\p{S}\\s]+$/u;
         const pickTopmostVisibleDialog = () => {
           const dialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], aside[class*="inspector"], [class*="drawer-backdrop"] > *, [class*="modal-backdrop"] > *, form.modal, div.modal')).filter(d => B.isVisible(d));
@@ -1992,7 +1992,7 @@ export async function runRestContrastQuickProbe(
               docH: number;
             } | null>(`(() => {
               const el = document.querySelector(${JSON.stringify(s.selector)});
-              if (!el || !window.__bend.isVisible(el)) return null;
+              if (!el || !window.__creak.isVisible(el)) return null;
               el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
               const r = el.getBoundingClientRect();
               if (r.width < 4 || r.height < 4) return null;
@@ -2018,9 +2018,9 @@ export async function runRestContrastQuickProbe(
             await page.evaluate(`(() => {
               const el = document.querySelector(${JSON.stringify(s.selector)});
               if (!el) return;
-              el.dataset.__bendPrevColor = el.style.getPropertyValue("color");
-              el.dataset.__bendPrevFill = el.style.getPropertyValue("-webkit-text-fill-color");
-              el.dataset.__bendPrevShadow = el.style.getPropertyValue("text-shadow");
+              el.dataset.__creakPrevColor = el.style.getPropertyValue("color");
+              el.dataset.__creakPrevFill = el.style.getPropertyValue("-webkit-text-fill-color");
+              el.dataset.__creakPrevShadow = el.style.getPropertyValue("text-shadow");
               el.style.setProperty("color", "transparent", "important");
               el.style.setProperty("-webkit-text-fill-color", "transparent", "important");
               el.style.setProperty("text-shadow", "none", "important");
@@ -2036,12 +2036,12 @@ export async function runRestContrastQuickProbe(
                   if (val) el.style.setProperty(prop, val);
                   else el.style.removeProperty(prop);
                 };
-                restore("color", el.dataset.__bendPrevColor);
-                restore("-webkit-text-fill-color", el.dataset.__bendPrevFill);
-                restore("text-shadow", el.dataset.__bendPrevShadow);
-                delete el.dataset.__bendPrevColor;
-                delete el.dataset.__bendPrevFill;
-                delete el.dataset.__bendPrevShadow;
+                restore("color", el.dataset.__creakPrevColor);
+                restore("-webkit-text-fill-color", el.dataset.__creakPrevFill);
+                restore("text-shadow", el.dataset.__creakPrevShadow);
+                delete el.dataset.__creakPrevColor;
+                delete el.dataset.__creakPrevFill;
+                delete el.dataset.__creakPrevShadow;
               })()`);
             }
             const fgWithOp: RGBA = { ...fgRaw, a: Math.max(0, Math.min(1, fgRaw.a * op)) };
@@ -2176,7 +2176,7 @@ export async function runRestContrastQuickProbe(
       if (typeof document.getAnimations === "function") {
         for (const a of document.getAnimations()) { try { a.finish(); } catch {} }
       }
-      const style = document.getElementById("__bend-freeze-transitions");
+      const style = document.getElementById("__creak-freeze-transitions");
       if (style) style.remove();
     })()`);
   }
@@ -2231,7 +2231,7 @@ export async function runDialogFocusIndicatorCheck(
           restBg: string;
         }>
       >(`(() => {
-        const B = window.__bend;
+        const B = window.__creak;
         const dialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"]')).filter(d => B.isVisible(d));
         if (dialogs.length === 0) return [];
         const getZ = (el) => {

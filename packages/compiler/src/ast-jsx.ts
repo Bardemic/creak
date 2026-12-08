@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { analyzeCSS, hiddenBox, type ClassFact, type IdentifierSite } from './css-analyzer.ts'
 import { line, sources, walk, type Finding, type Source } from './project.ts'
 
-export interface BendVitePlugin {
+export interface CreakVitePlugin {
   name: string
   enforce?: 'pre' | 'post'
   configResolved?: (config: { root: string; mode: string; command: string; isProduction: boolean }) => void
@@ -280,6 +280,15 @@ function isCountLikeExpression(expr: ts.Expression): boolean {
   const txt = expr.getText()
   if (txt.includes('?')) return false
   if (ts.isNumericLiteral(expr)) return false
+  // Multiplying an integer count by >= 2 (e.g. `jobs.length * 4`) can never equal 1
+  if (
+    ts.isBinaryExpression(expr) &&
+    expr.operatorToken.kind === ts.SyntaxKind.AsteriskToken &&
+    ((ts.isNumericLiteral(expr.right) && Number(expr.right.text) >= 2) ||
+      (ts.isNumericLiteral(expr.left) && Number(expr.left.text) >= 2))
+  ) {
+    return false
+  }
   return /\.(?:length|size)\b|\b(?:count|total|num|len|length)\b/i.test(txt)
 }
 
@@ -380,6 +389,12 @@ export function analyzeJSX(source: Source, facts: ClassFact[] = [], program = js
         collect(value.whenFalse)
       } else if (
         ts.isBinaryExpression(value) &&
+        value.operatorToken.kind === ts.SyntaxKind.PlusToken
+      ) {
+        collect(value.left)
+        collect(value.right)
+      } else if (
+        ts.isBinaryExpression(value) &&
         (value.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken ||
           value.operatorToken.kind === ts.SyntaxKind.BarBarToken)
       ) {
@@ -436,7 +451,7 @@ export function analyzeJSX(source: Source, facts: ClassFact[] = [], program = js
     }
   }
 
-  let helper = '__bendText'
+  let helper = '__creakText'
   while (source.text.includes(helper)) helper += '_'
   const hiddenNodes = new Set<ts.Node>()
   const elementsByNode = new Map<ts.Node, ElementFact>()
@@ -780,7 +795,7 @@ export function analyzeJSX(source: Source, facts: ClassFact[] = [], program = js
         .replace(/</g, '\\u003c')
       edits.appendLeft(
         node.attributes.end,
-        ` data-bend-slot="${[...kinds].join(' ')}" data-bend-src={${location}}`,
+        ` data-creak-slot="${[...kinds].join(' ')}" data-creak-src={${location}}`,
       )
       transformed = true
     }
@@ -790,7 +805,7 @@ export function analyzeJSX(source: Source, facts: ClassFact[] = [], program = js
       (s) => !(ts.isExpressionStatement(s) && ts.isStringLiteral(s.expression)),
     )
     const offset = directives?.getStart() ?? 0
-    edits.appendLeft(offset, `import { stressText as ${helper} } from 'virtual:bend-text';\n`)
+    edits.appendLeft(offset, `import { stressText as ${helper} } from 'virtual:creak-text';\n`)
   }
   return {
     slots,
@@ -803,7 +818,7 @@ export function analyzeJSX(source: Source, facts: ClassFact[] = [], program = js
   }
 }
 
-export function bendCompiler(): BendVitePlugin {
+export function creakCompiler(): CreakVitePlugin {
   let root: string, active: boolean, facts: ClassFact[], program: ts.Program
   let files: Source[]
   function refresh() {
@@ -812,7 +827,7 @@ export function bendCompiler(): BendVitePlugin {
     program = jsxProgram(files)
   }
   return {
-    name: 'bend-compiler',
+    name: 'creak-compiler',
     enforce: 'pre',
     configResolved(config) {
       root = config.root
@@ -824,12 +839,12 @@ export function bendCompiler(): BendVitePlugin {
       if (active) refresh()
     },
     resolveId(id) {
-      if (active && id === 'virtual:bend-text') return '\0' + id
+      if (active && id === 'virtual:creak-text') return '\0' + id
     },
     load(id) {
-      if (id === '\0virtual:bend-text')
+      if (id === '\0virtual:creak-text')
         return `export function stressText(kind, value) {
-        if (!globalThis.__BEND_STRESS__ || (typeof value !== 'string' && typeof value !== 'number')) return value
+        if (!globalThis.__CREAK_STRESS__ || (typeof value !== 'string' && typeof value !== 'number')) return value
         if (kind === 'numeric' || kind === 'count') return '99999999'
         if (kind === 'prose') return 'A longer description for text layout checks. '.repeat(8)
         return String(value).repeat(4)

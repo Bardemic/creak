@@ -10,14 +10,14 @@
       },
     },
     "examples/playground": {
-      "name": "@bend/playground",
+      "name": "@creak/playground",
       "version": "0.1.0",
       "dependencies": {
         "react": "^19.1.0",
         "react-dom": "^19.1.0",
       },
       "devDependencies": {
-        "@bend/vite-plugin": "workspace:*",
+        "@creak/vite-plugin": "workspace:*",
         "@types/react": "^19.1.0",
         "@types/react-dom": "^19.1.0",
         "@vitejs/plugin-react": "^4.4.1",
@@ -25,14 +25,14 @@
       },
     },
     "examples/saas-demo": {
-      "name": "@bend/saas-demo",
+      "name": "@creak/saas-demo",
       "version": "0.1.0",
       "dependencies": {
         "react": "^19.1.0",
         "react-dom": "^19.1.0",
       },
       "devDependencies": {
-        "@bend/vite-plugin": "workspace:*",
+        "@creak/vite-plugin": "workspace:*",
         "@types/react": "^19.1.0",
         "@types/react-dom": "^19.1.0",
         "@vitejs/plugin-react": "^4.4.1",
@@ -40,14 +40,14 @@
       },
     },
     "examples/visual-craft-lab": {
-      "name": "@bend/visual-craft-lab",
+      "name": "@creak/visual-craft-lab",
       "version": "0.1.0",
       "dependencies": {
         "react": "^19.1.0",
         "react-dom": "^19.1.0",
       },
       "devDependencies": {
-        "@bend/vite-plugin": "workspace:*",
+        "@creak/vite-plugin": "workspace:*",
         "@types/react": "^19.1.0",
         "@types/react-dom": "^19.1.0",
         "@vitejs/plugin-react": "^4.4.1",
@@ -55,21 +55,21 @@
       },
     },
     "packages/cli": {
-      "name": "@bend/cli",
+      "name": "@creak/cli",
       "version": "0.1.0",
       "bin": {
-        "bend": "./src/index.ts",
+        "creak": "./src/index.ts",
       },
       "dependencies": {
-        "@bend/compiler": "workspace:*",
-        "@bend/core": "workspace:*",
-        "@bend/fuzz": "workspace:*",
-        "@bend/lint": "workspace:*",
-        "@bend/probe": "workspace:*",
+        "@creak/compiler": "workspace:*",
+        "@creak/core": "workspace:*",
+        "@creak/fuzz": "workspace:*",
+        "@creak/lint": "workspace:*",
+        "@creak/probe": "workspace:*",
       },
     },
     "packages/compiler": {
-      "name": "@bend/compiler",
+      "name": "@creak/compiler",
       "version": "0.2.0",
       "dependencies": {
         "apca-w3": "0.1.9",
@@ -80,31 +80,31 @@
       },
     },
     "packages/core": {
-      "name": "@bend/core",
+      "name": "@creak/core",
       "version": "0.1.0",
     },
     "packages/fuzz": {
-      "name": "@bend/fuzz",
+      "name": "@creak/fuzz",
       "version": "0.1.0",
       "dependencies": {
-        "@bend/core": "workspace:*",
-        "@bend/probe": "workspace:*",
+        "@creak/core": "workspace:*",
+        "@creak/probe": "workspace:*",
         "typescript": "^5.8.0",
       },
     },
     "packages/lint": {
-      "name": "@bend/lint",
+      "name": "@creak/lint",
       "version": "0.1.0",
       "dependencies": {
-        "@bend/core": "workspace:*",
+        "@creak/core": "workspace:*",
         "typescript": "^5.8.0",
       },
     },
     "packages/probe": {
-      "name": "@bend/probe",
+      "name": "@creak/probe",
       "version": "0.1.0",
       "dependencies": {
-        "@bend/core": "workspace:*",
+        "@creak/core": "workspace:*",
         "@jridgewell/trace-mapping": "^0.3.31",
         "pngjs": "^7.0.0",
       },
@@ -113,11 +113,11 @@
       },
     },
     "packages/theme": {
-      "name": "@bend/theme",
+      "name": "@creak/theme",
       "version": "0.2.0",
     },
     "packages/ui": {
-      "name": "@bend/ui",
+      "name": "@creak/ui",
       "version": "0.2.0",
       "devDependencies": {
         "@types/react": "^19.0.0",
@@ -128,10 +128,10 @@
       },
     },
     "packages/vite-plugin": {
-      "name": "@bend/vite-plugin",
+      "name": "@creak/vite-plugin",
       "version": "0.1.0",
       "dependencies": {
-        "@bend/compiler": "workspace:*",
+        "@creak/compiler": "workspace:*",
         "typescript": "^5.8.0",
       },
     },
@@ -175,29 +175,29 @@
 
     "@babel/types": ["@babel/types@7.29.17", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.17", "@babel/helper-validator-identifier": "^7.29.17" } }, "sha512-kzo3lZUbI0gARA4QvhmOTH/aws2SrZ880ECQRIjPPSrdfBM0bZCkj1U7UN2fB0GNeXayqCiLVXa2+1jAhn377Q=="],
 
-    "@bend/cli": ["@bend/cli@workspace:packages/cli"],
+    "@creak/cli": ["@creak/cli@workspace:packages/cli"],
 
-    "@bend/compiler": ["@bend/compiler@workspace:packages/compiler"],
+    "@creak/compiler": ["@creak/compiler@workspace:packages/compiler"],
 
-    "@bend/core": ["@bend/core@workspace:packages/core"],
+    "@creak/core": ["@creak/core@workspace:packages/core"],
 
-    "@bend/fuzz": ["@bend/fuzz@workspace:packages/fuzz"],
+    "@creak/fuzz": ["@creak/fuzz@workspace:packages/fuzz"],
 
-    "@bend/lint": ["@bend/lint@workspace:packages/lint"],
+    "@creak/lint": ["@creak/lint@workspace:packages/lint"],
 
-    "@bend/playground": ["@bend/playground@workspace:examples/playground"],
+    "@creak/playground": ["@creak/playground@workspace:examples/playground"],
 
-    "@bend/probe": ["@bend/probe@workspace:packages/probe"],
+    "@creak/probe": ["@creak/probe@workspace:packages/probe"],
 
-    "@bend/saas-demo": ["@bend/saas-demo@workspace:examples/saas-demo"],
+    "@creak/saas-demo": ["@creak/saas-demo@workspace:examples/saas-demo"],
 
-    "@bend/theme": ["@bend/theme@workspace:packages/theme"],
+    "@creak/theme": ["@creak/theme@workspace:packages/theme"],
 
-    "@bend/ui": ["@bend/ui@workspace:packages/ui"],
+    "@creak/ui": ["@creak/ui@workspace:packages/ui"],
 
-    "@bend/visual-craft-lab": ["@bend/visual-craft-lab@workspace:examples/visual-craft-lab"],
+    "@creak/visual-craft-lab": ["@creak/visual-craft-lab@workspace:examples/visual-craft-lab"],
 
-    "@bend/vite-plugin": ["@bend/vite-plugin@workspace:packages/vite-plugin"],
+    "@creak/vite-plugin": ["@creak/vite-plugin@workspace:packages/vite-plugin"],
 
     "@esbuild/aix-ppc64": ["@esbuild/aix-ppc64@0.25.12", "", { "os": "aix", "cpu": "ppc64" }, "sha512-Hhmwd6CInZ3dwpuGTF8fJG6yoWmsToE+vYgD4nytZVxcu1ulHpUQRAB1UJ8+N1Am3Mz4+xOByoQoSZf4D+CpkA=="],
 

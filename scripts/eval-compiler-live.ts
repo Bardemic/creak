@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { analyzeProject, verifyInBrowser, type Case, type Fixture } from "@bend/compiler";
-import { acquireBrowser, CdpClient, createCdpBrowserAdapter } from "@bend/probe";
+import { analyzeProject, verifyInBrowser, type Case, type Fixture } from "@creak/compiler";
+import { acquireBrowser, CdpClient, createCdpBrowserAdapter } from "@creak/probe";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "..");
 const BENCH_ROOT = path.join(REPO_ROOT, "benchmarks");
@@ -63,7 +63,7 @@ function pickSweepWidths(viewports: number[]): number[] {
   return [...picked].sort((a, b) => a - b);
 }
 
-console.log("=== Bend v2.1 Live Chrome Compiler-Harness Eval (6 Lower-Model Apps: Before vs After) ===\n");
+console.log("=== Creak v2.1 Live Chrome Compiler-Harness Eval (6 Lower-Model Apps: Before vs After) ===\n");
 
 const acquired = await acquireBrowser({ useDaemon: false });
 const client = await CdpClient.connect(acquired.wsUrl);

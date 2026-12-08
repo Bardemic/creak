@@ -15,8 +15,8 @@ export function App() {
   return (
     <main className="page">
       <header>
-        <h1>Bend UI Craft Playground</h1>
-        <p>Intentional frontend craft bugs &amp; clean baselines for verifying Bend rules.</p>
+        <h1>Creak UI Craft Playground</h1>
+        <p>Intentional frontend craft bugs &amp; clean baselines for verifying Creak rules.</p>
       </header>
 
       <section className="card">
@@ -113,9 +113,9 @@ export function App() {
       </section>
 
       <section className="card">
-        <h2>7. TS-Style Suppressions (@bend-ignore)</h2>
+        <h2>7. TS-Style Suppressions (@creak-ignore)</h2>
         <div className="row">
-          {/* @bend-ignore state-contrast -- intentionally muted watermark */}
+          {/* @creak-ignore state-contrast -- intentionally muted watermark */}
           <span className="watermark-muted">Draft v0.1 watermark (suppressed)</span>
         </div>
       </section>

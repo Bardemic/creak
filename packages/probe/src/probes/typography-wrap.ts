@@ -1,4 +1,4 @@
-import type { Finding } from "@bend/core";
+import type { Finding } from "@creak/core";
 import type { PageSession } from "../cdp.ts";
 
 export interface TypographyWrapOptions {
@@ -29,7 +29,7 @@ export async function runTypographyWrapProbe(
   }
 
   return page.evaluate<Finding[]>(`(() => {
-    const B = window.__bend;
+    const B = window.__creak;
     const out = [];
     const seen = new Set();
     const vpName = ${JSON.stringify(opts.viewportName)};

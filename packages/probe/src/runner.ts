@@ -8,13 +8,13 @@ import {
   isRuleId,
   parseDirectiveBody,
   RULES,
-  type BendConfig,
+  type CreakConfig,
   type CheckReport,
   type Finding,
   type RuleId,
   type SuppressionDirective,
   type VerifyReport,
-} from "@bend/core";
+} from "@creak/core";
 import { annotateFindings } from "./annotate.ts";
 import { CdpClient } from "./cdp.ts";
 import { acquireBrowser } from "./chrome.ts";
@@ -29,13 +29,13 @@ import { runTypographyWrapProbe } from "./probes/typography-wrap.ts";
 import { runViewportTouchProbe } from "./probes/viewport-touch.ts";
 import { runVisualRhythmProbe } from "./probes/visual-rhythm.ts";
 import {
-  injectBendHelpers,
+  injectCreakHelpers,
   normalizeSourceFile,
   resolveFindingSourceMaps,
   sourceOrSelectorKey,
 } from "./source-map.ts";
 
-const LAST_RUN_PATH = path.join(os.tmpdir(), "bend-last-run.json");
+const LAST_RUN_PATH = path.join(os.tmpdir(), "creak-last-run.json");
 
 interface LastRunCache {
   url: string;
@@ -46,7 +46,7 @@ interface LastRunCache {
 
 export interface RunCheckOptions {
   url: string;
-  config?: BendConfig;
+  config?: CreakConfig;
   rootDir?: string;
   onlyRules?: RuleId[];
   ignoreRules?: RuleId[];
@@ -132,7 +132,7 @@ export async function runCheck(opts: RunCheckOptions): Promise<CheckReport> {
             await new Promise(r => setTimeout(r, 150));
           }
         })()`);
-        await injectBendHelpers(page);
+        await injectCreakHelpers(page);
         await page.waitForStableFrames();
       };
 
@@ -141,10 +141,10 @@ export async function runCheck(opts: RunCheckOptions): Promise<CheckReport> {
       // ------------------------------------------------------------------
       await loadViewportFresh(desktopVp);
 
-      // Collect page-level [data-bend-expect] markers (even on elements with zero violations)
+      // Collect page-level [data-creak-expect] markers (even on elements with zero violations)
       const domExpects = await page.evaluate<
         Array<{ raw: string; selector: string; file?: string; line?: number }>
-      >(`window.__bend.collectPageExpects()`);
+      >(`window.__creak.collectPageExpects()`);
 
       for (const item of domExpects) {
         const normFile = item.file ? normalizeSourceFile(item.file, rootDir) : undefined;
@@ -671,7 +671,7 @@ export async function runCheck(opts: RunCheckOptions): Promise<CheckReport> {
         if (configuredSev === "error" || configuredSev === "warn") {
           f.severity = configuredSev;
         }
-        f.verifyCommand = `bend verify ${f.id}`;
+        f.verifyCommand = `creak verify ${f.id}`;
 
         const extraKey =
           f.rule === "truncated-without-tooltip" ? `|${String(f.evidence?.textSample ?? "")}` : "";
@@ -695,14 +695,14 @@ export async function runCheck(opts: RunCheckOptions): Promise<CheckReport> {
 
       const normalizedFindings = Array.from(deduped.values());
 
-      // Resolve TS-style suppressions (DOM attrs, source comments on disk, bend.config.ts)
+      // Resolve TS-style suppressions (DOM attrs, source comments on disk, creak.config.ts)
       const supResult = applySuppressions(normalizedFindings, {
         config: opts.config,
         rootDir,
         pageExpects,
       });
 
-      // Only count unused @bend-expect for rules that were actually enabled in this run
+      // Only count unused @creak-expect for rules that were actually enabled in this run
       const activeUnusedExpects = supResult.unusedExpects.filter(
         (exp) => exp.rule === "*" || enabled.has(exp.rule),
       );
@@ -771,7 +771,7 @@ export async function runCheck(opts: RunCheckOptions): Promise<CheckReport> {
         },
       };
 
-      // Cache last run for instant `bend verify <id>` without repeating the URL
+      // Cache last run for instant `creak verify <id>` without repeating the URL
       if (!opts.onlyRules || opts.onlyRules.length === 0) {
         try {
           mkdirSync(path.dirname(LAST_RUN_PATH), { recursive: true });
@@ -800,7 +800,7 @@ export async function runCheck(opts: RunCheckOptions): Promise<CheckReport> {
 export interface RunVerifyOptions {
   findingId: string;
   url?: string;
-  config?: BendConfig;
+  config?: CreakConfig;
   rootDir?: string;
   useDaemon?: boolean;
 }
@@ -825,7 +825,7 @@ export async function runVerify(opts: RunVerifyOptions): Promise<VerifyReport> {
   const url = opts.url ?? cache?.url;
   if (!url) {
     throw new Error(
-      "No URL provided and no previous `bend check` run found. Usage: bend verify <finding-id> [url]",
+      "No URL provided and no previous `creak check` run found. Usage: creak verify <finding-id> [url]",
     );
   }
 

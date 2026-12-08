@@ -4,38 +4,38 @@ import {
   formatCheckReport,
   formatVerifyReport,
   isRuleId,
-  loadBendConfig,
+  loadCreakConfig,
   RULES,
   type RuleId,
-} from "@bend/core";
-import { analyzeProject, humanReport } from "@bend/compiler";
-import { runFuzz, type FuzzReport } from "@bend/fuzz";
-import { runLint } from "@bend/lint";
-import { getRunningDaemon, runCheck, runVerify, stopDaemon } from "@bend/probe";
+} from "@creak/core";
+import { analyzeProject, humanReport } from "@creak/compiler";
+import { runFuzz, type FuzzReport } from "@creak/fuzz";
+import { runLint } from "@creak/lint";
+import { getRunningDaemon, runCheck, runVerify, stopDaemon } from "@creak/probe";
 
 function printHelp(): void {
-  console.log(`bend — 3-tier UI craft verifier for React/TypeScript engineers & coding agents
+  console.log(`creak — 3-tier UI craft verifier for React/TypeScript engineers & coding agents
 
 Usage:
-  bend analyze <dir> [options]          v2 Compiler: AST/JSX + CSS + TanStack Router analyzer
-  bend check <url> [options]            Tier 1: Live CDP probe (State × Data × Time × Viewport)
-  bend verify <id> [url] [options]      Tier 1: Re-verify a single finding in ~200ms
-  bend fuzz <file.tsx> [options]        Tier 2: TypeScript-driven React component chaos fuzzer
-  bend lint [paths...] [options]        Tier 3: Sub-second static TS/JSX + Tailwind + CSS guard
-  bend rules                            List all built-in rules & default severities
-  bend daemon <status|stop>             Inspect or stop the warm Chromium CDP daemon
+  creak analyze <dir> [options]          v2 Compiler: AST/JSX + CSS + TanStack Router analyzer
+  creak check <url> [options]            Tier 1: Live CDP probe (State × Data × Time × Viewport)
+  creak verify <id> [url] [options]      Tier 1: Re-verify a single finding in ~200ms
+  creak fuzz <file.tsx> [options]        Tier 2: TypeScript-driven React component chaos fuzzer
+  creak lint [paths...] [options]        Tier 3: Sub-second static TS/JSX + Tailwind + CSS guard
+  creak rules                            List all built-in rules & default severities
+  creak daemon <status|stop>             Inspect or stop the warm Chromium CDP daemon
 
 Shared Options:
   --only <r1,r2>       Run only specific rules (comma-separated)
   --ignore <r1,r2>     Skip specific rules (comma-separated)
-  --config <path>      Path to bend.config.ts
+  --config <path>      Path to creak.config.ts
   --root <dir>         Workspace root for resolving relative paths & comments
-  --strict-a11y        Use strict WCAG AA / APCA Lc 60 + 40px touch thresholds
+  --strict-a11y        Use strict WCAG 2.1 AA / APCA Lc 45 + 44px touch thresholds
   --annotate <dir>     Capture annotated PNG screenshots for every finding into <dir>
   --fail-on <level>    Exit non-zero on "error" (default) or "warn"
-  --no-strict-expect   Do not fail on stale/unused @bend-expect directives
+  --no-strict-expect   Do not fail on stale/unused @creak-expect directives
   --show-suppressed    Print suppressed findings in output
-  --audit-ignores      Flag @bend-ignore / @bend-expect directives missing "-- reason"
+  --audit-ignores      Flag @creak-ignore / @creak-expect directives missing "-- reason"
   --json               Emit structured JSON (ideal for agents & CI)
   --no-daemon          Run an isolated headless Chrome instead of reusing warm daemon
 
@@ -58,7 +58,7 @@ function parseRuleList(raw: string): RuleId[] {
   const valid: RuleId[] = [];
   for (const p of parts) {
     if (!isRuleId(p)) {
-      throw new Error(`Unknown rule "${p}". Run \`bend rules\` to see all available rule IDs.`);
+      throw new Error(`Unknown rule "${p}". Run \`creak rules\` to see all available rule IDs.`);
     }
     valid.push(p);
   }
@@ -114,7 +114,7 @@ function parseArgs(argv: string[]): ParsedArgs {
 
 function formatFuzzReport(report: FuzzReport): string {
   const lines: string[] = [];
-  lines.push(`bend fuzz ${report.filePath} (${report.durationMs}ms)`);
+  lines.push(`creak fuzz ${report.filePath} (${report.durationMs}ms)`);
   lines.push("");
 
   for (const comp of report.components) {
@@ -189,16 +189,16 @@ async function main(): Promise<void> {
     const sub = rest[0] ?? "status";
     if (sub === "stop") {
       const stopped = await stopDaemon();
-      console.log(stopped ? "Stopped bend Chromium daemon." : "No running bend daemon found.");
+      console.log(stopped ? "Stopped creak Chromium daemon." : "No running creak daemon found.");
       process.exit(0);
     }
     const state = await getRunningDaemon();
     if (state) {
       console.log(
-        `Bend daemon running (pid=${state.pid}, port=${state.port}, chrome=${state.chromePath})`,
+        `Creak daemon running (pid=${state.pid}, port=${state.port}, chrome=${state.chromePath})`,
       );
     } else {
-      console.log("Bend daemon is not running.");
+      console.log("Creak daemon is not running.");
     }
     process.exit(0);
   }
@@ -210,7 +210,7 @@ async function main(): Promise<void> {
         ? flags.cwd
         : process.cwd();
   const configPath = typeof flags.config === "string" ? flags.config : undefined;
-  const { config } = await loadBendConfig(rootDir, configPath);
+  const { config } = await loadCreakConfig(rootDir, configPath);
   const strictA11y = Boolean(flags["strict-a11y"]) || Boolean(config.strictA11y);
   const onlyRules = typeof flags.only === "string" ? parseRuleList(flags.only) : undefined;
   const ignoreRules = typeof flags.ignore === "string" ? parseRuleList(flags.ignore) : undefined;
@@ -237,7 +237,7 @@ async function main(): Promise<void> {
   if (cmd === "check") {
     const url = rest[0];
     if (!url) {
-      console.error("Missing URL. Usage: bend check <url>");
+      console.error("Missing URL. Usage: creak check <url>");
       process.exit(2);
     }
 
@@ -274,7 +274,7 @@ async function main(): Promise<void> {
   if (cmd === "verify") {
     const findingId = rest[0];
     if (!findingId) {
-      console.error("Missing finding ID. Usage: bend verify <finding-id> [url]");
+      console.error("Missing finding ID. Usage: creak verify <finding-id> [url]");
       process.exit(2);
     }
     const report = await runVerify({
@@ -295,7 +295,7 @@ async function main(): Promise<void> {
   if (cmd === "fuzz") {
     const filePath = rest[0];
     if (!filePath) {
-      console.error("Missing component file. Usage: bend fuzz <Component.tsx>");
+      console.error("Missing component file. Usage: creak fuzz <Component.tsx>");
       process.exit(2);
     }
 
@@ -356,11 +356,11 @@ async function main(): Promise<void> {
     process.exit(shouldFail ? 1 : 0);
   }
 
-  console.error(`Unknown command "${cmd}". Run \`bend --help\` for usage.`);
+  console.error(`Unknown command "${cmd}". Run \`creak --help\` for usage.`);
   process.exit(2);
 }
 
 main().catch((err) => {
-  console.error(`bend error: ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`creak error: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(2);
 });

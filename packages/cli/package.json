@@ -1,16 +1,16 @@
 {
-  "name": "@bend/cli",
+  "name": "@creak/cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "bin": {
-    "bend": "./src/index.ts"
+    "creak": "./src/index.ts"
   },
   "dependencies": {
-    "@bend/compiler": "workspace:*",
-    "@bend/core": "workspace:*",
-    "@bend/probe": "workspace:*",
-    "@bend/fuzz": "workspace:*",
-    "@bend/lint": "workspace:*"
+    "@creak/compiler": "workspace:*",
+    "@creak/core": "workspace:*",
+    "@creak/probe": "workspace:*",
+    "@creak/fuzz": "workspace:*",
+    "@creak/lint": "workspace:*"
   }
 }

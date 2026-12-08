@@ -1,4 +1,4 @@
-import { parseCssColor, type RGBA } from "@bend/core";
+import { parseCssColor, type RGBA } from "@creak/core";
 
 const PALETTE: Record<string, string> = {
   white: "#ffffff",

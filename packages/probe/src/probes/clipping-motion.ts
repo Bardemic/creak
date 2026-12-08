@@ -1,4 +1,4 @@
-import type { ElementRef, Finding } from "@bend/core";
+import type { ElementRef, Finding } from "@creak/core";
 import type { PageSession } from "../cdp.ts";
 import { sourceOrSelectorKey } from "../source-map.ts";
 
@@ -30,7 +30,7 @@ export async function runClippingMotionProbe(
   // ------------------------------------------------------------------
   if (opts.checkLayoutAnimation) {
     const motionFindings = await page.evaluate<Finding[]>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const out = [];
       const localSeen = new Set();
       const LAYOUT_PROPS = new Set([
@@ -107,7 +107,7 @@ export async function runClippingMotionProbe(
   // ------------------------------------------------------------------
   if (opts.checkClippedFocus) {
     const focusables = await page.evaluate<Array<{ selector: string; ref: ElementRef }>>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const sel = 'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])';
       const sigs = new Set();
       const list = [];
@@ -259,7 +259,7 @@ export async function runClippingMotionProbe(
                 return {
                   clippedByPx: Number(maxClip.toFixed(1)),
                   ringExpandPx: Number(expand.toFixed(1)),
-                  ancestorSelector: window.__bend.getSelector(cur),
+                  ancestorSelector: window.__creak.getSelector(cur),
                   ancestorOverflow: pcs.overflow,
                   sides,
                 };
@@ -321,7 +321,7 @@ export async function runClippingMotionProbe(
         parentRestOutline: string;
       }>
     >(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const out = [];
       const seenSel = new Set();
       const els = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="submit"]):not([type="button"]), select, textarea'));

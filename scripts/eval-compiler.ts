@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { analyzeProject, type CompilerFinding } from "@bend/compiler";
-import { runLint } from "@bend/lint";
+import { analyzeProject, type CompilerFinding } from "@creak/compiler";
+import { runLint } from "@creak/lint";
 
 const REPO_ROOT = path.resolve(import.meta.dir, "..");
 const BENCH_ROOT = path.join(REPO_ROOT, "benchmarks");
 const FIXED_ROOT = path.join(REPO_ROOT, "benchmarks-fixed");
-const EXTERNAL_APP = process.env.BEND_EXTERNAL_APP;
+const EXTERNAL_APP = process.env.CREAK_EXTERNAL_APP;
 
 const APPS = [
   { name: "haiku-hr", model: "claude-haiku-5-5", tier: "lower", tailwind: false },
@@ -66,7 +66,7 @@ function countByCode(findings: CompilerFinding[]): Record<string, number> {
   return map;
 }
 
-console.log("=== Bend v2.1 Compiler Benchmark & Eval Suite (24 Benchmark Apps) ===\n");
+console.log("=== Creak v2.1 Compiler Benchmark & Eval Suite (24 Benchmark Apps) ===\n");
 
 let totalV1Lint = 0;
 let totalV1Matched = 0;
@@ -89,7 +89,7 @@ for (const app of APPS) {
   reports.set(`before:${app.name}`, before);
   reports.set(`after:${app.name}`, after);
 
-  // Measure line-level static recall vs v1 @bend/lint
+  // Measure line-level static recall vs v1 @creak/lint
   const lint = runLint({ targets: [path.join(beforeDir, "src")], rootDir: beforeDir });
   let matched = 0;
   const missed: string[] = [];

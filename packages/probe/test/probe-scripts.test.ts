@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CdpClient } from "../src/cdp.ts";
 import { acquireBrowser } from "../src/chrome.ts";
-import { injectBendHelpers, sourceOrSelectorKey } from "../src/source-map.ts";
+import { injectCreakHelpers, sourceOrSelectorKey } from "../src/source-map.ts";
 import { runCheck } from "../src/runner.ts";
 import { runClippingMotionProbe } from "../src/probes/clipping-motion.ts";
 import { runCollisionClipProbe } from "../src/probes/collision-clip.ts";
@@ -71,7 +71,7 @@ describe("probe injected JS script syntax", () => {
   test("every probe script parses cleanly with all rules enabled", async () => {
     const { mockPage, evaluated } = createSyntaxCheckingPage();
 
-    await injectBendHelpers(mockPage);
+    await injectCreakHelpers(mockPage);
 
     await runVisualRhythmProbe(mockPage, {
       viewportName: "desktop",
@@ -231,7 +231,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 375, height: 600, mobile: true });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const findings = await runTextStressProbe(page, {
         viewportName: "mobile",
         checkFlexTruncate: false,
@@ -306,7 +306,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 375, height: 600, mobile: true });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const findings = await runTextStressProbe(page, {
         viewportName: "mobile",
         checkFlexTruncate: false,
@@ -362,7 +362,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 800, height: 600, mobile: false });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const findings = await runContrastProbe(page, {
         colorSchemes: ["light"],
         checkContrast: true,
@@ -422,7 +422,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 800, height: 700, mobile: false });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
 
       const fullFindings = await runContrastProbe(page, {
         colorSchemes: ["light", "dark"],
@@ -523,7 +523,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 900, height: 800, mobile: false });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
 
       const strictFull = await runContrastProbe(page, {
         colorSchemes: ["light"],
@@ -575,7 +575,7 @@ describe("probe injected JS script syntax", () => {
       ).toBe(true);
 
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(htmlRootOp)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const opFull = await runContrastProbe(page, {
         colorSchemes: ["light"],
         checkContrast: true,
@@ -669,7 +669,7 @@ describe("probe injected JS script syntax", () => {
 
       // 1. Placeholder own font-size at rest and :focus
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(htmlPlaceholderSize)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const szFull = await runContrastProbe(page, {
         colorSchemes: ["light"],
         checkContrast: true,
@@ -688,7 +688,7 @@ describe("probe injected JS script syntax", () => {
 
       // 2. Root html opacity stacking-context compositing (#666 bg + #fff fg at opacity 0.6 => ~2.55:1)
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(htmlRootOpacity)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const opFull = await runContrastProbe(page, {
         colorSchemes: ["light"],
         checkContrast: true,
@@ -705,7 +705,7 @@ describe("probe injected JS script syntax", () => {
 
       // 3. Topmost visible dialog by z-index + ignoring hidden earlier dialog + dark-mode dialog focus check
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(htmlDialogs)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const dlgQuick = await runRestContrastQuickProbe(page, {
         colorSchemes: ["light"],
         strictA11y: true,
@@ -752,7 +752,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 375, height: 812, mobile: true });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const findings = await runVisualRhythmProbe(page, {
         viewportName: "mobile",
         checkRowColumnAlignment: false,
@@ -789,7 +789,7 @@ describe("probe injected JS script syntax", () => {
           </body>
         </html>`;
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(belowFoldHtml)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const crawlFindings = await runStateCrawlProbe(page, {
         viewportName: "mobile",
         isMobile: true,
@@ -856,7 +856,7 @@ describe("probe injected JS script syntax", () => {
       await page.setViewport({ width: 900, height: 600, mobile: false });
       const url = `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
       await page.navigate(url);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const findings = await runLayoutShiftProbe(page, {
         url,
         viewportName: "desktop",
@@ -908,7 +908,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 375, height: 600, mobile: true });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const findings = await runCollisionClipProbe(page, {
         viewportName: "mobile",
         checkTextCollision: true,
@@ -974,7 +974,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 1280, height: 800, mobile: false });
       await page.navigate(url);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
 
       // 1. Landing contrast detects app-class (.app.dark)
       await runContrastProbe(page, {
@@ -1090,7 +1090,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 1280, height: 800, mobile: false });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
 
       const nestedFocus = await runClippingMotionProbe(page, {
         viewportName: "desktop",
@@ -1159,7 +1159,7 @@ describe("probe injected JS script syntax", () => {
       <script>
         function show(label) {
           document.querySelector('main').innerHTML =
-            '<button id="copy" data-bend-src="unknown:0" style="width:120px;height:36px">Copy ' +
+            '<button id="copy" data-creak-src="unknown:0" style="width:120px;height:36px">Copy ' +
             label + '</button>';
         }
         show('alpha');
@@ -1211,7 +1211,7 @@ describe("probe injected JS script syntax", () => {
       const page = await cdp.createPage();
       await page.setViewport({ width: 1280, height: 800, mobile: false });
       await page.navigate(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const findings = await runStateCrawlProbe(page, {
         viewportName: "desktop",
         isMobile: false,
@@ -1404,7 +1404,7 @@ describe("probe injected JS script syntax", () => {
               `<nav><button aria-current=page>First</button><button onclick="t.textContent='New item';c.style.height='28px'">Second</button></nav><button id=t onclick="d.showModal()">New item</button>${dialog}<script>c.style.height='36px'</script>`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const repeatFindings = await runStateCrawlProbe(page, {
         viewportName: "desktop",
         isMobile: false,
@@ -1425,7 +1425,7 @@ describe("probe injected JS script syntax", () => {
               `<nav><button id=a aria-current=page aria-label=Home onclick="m.hidden=false;this.setAttribute('aria-current','page');b.removeAttribute('aria-current')"><svg width=18 height=18></svg></button><button id=b onclick="m.hidden=true;a.removeAttribute('aria-current');this.setAttribute('aria-current','page')">Settings</button></nav><main id=m><button onclick="b.click()">Upgrade plan</button><button onclick="d.showModal()">New item</button></main>${dialog}`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const restoreFindings = await runStateCrawlProbe(page, {
         viewportName: "desktop",
         isMobile: false,
@@ -1443,7 +1443,7 @@ describe("probe injected JS script syntax", () => {
         Array.from({ length: 6 }, (_, i) => `<button>New item ${i}</button>`).join("") +
         `<button aria-haspopup=dialog onclick="d.showModal()">Launch</button>${dialog}`;
       await page.navigate("data:text/html," + encodeURIComponent(base + sixCtas));
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const priorityFindings = await runStateCrawlProbe(page, {
         viewportName: "desktop",
         isMobile: false,
@@ -1465,7 +1465,7 @@ describe("probe injected JS script syntax", () => {
               `<button onclick="d.showModal()">New item</button><dialog id=d style="background:white"><p style="color:#ddd;font:16px sans-serif">Unreadable dialog text</p></dialog>`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const mobileContrast = await runStateCrawlProbe(page, {
         viewportName: "mobile",
         isMobile: true,
@@ -1487,7 +1487,7 @@ describe("probe injected JS script syntax", () => {
             base + `<form onsubmit="event.preventDefault();this.dataset.submits=1" id=f></form><button form=f>New item</button>`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       await runStateCrawlProbe(page, {
         viewportName: "desktop",
         isMobile: false,
@@ -1518,7 +1518,7 @@ describe("probe injected JS script syntax", () => {
               <button style="width:100px;height:36px" onclick="navigator.clipboard.writeText('secret')">Copy Key</button>`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const copyFindings = await runDeadControlProbe(page, {
         viewportName: "desktop",
         checkCopyButtons: true,
@@ -1544,7 +1544,7 @@ describe("probe injected JS script syntax", () => {
               </div>`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const modalCopyFindings = await runDeadControlProbe(page, {
         viewportName: "desktop",
         checkCopyButtons: true,
@@ -1650,7 +1650,7 @@ describe("probe injected JS script syntax", () => {
             <button onclick="cached[2]('copy')">Copy Legacy</button></body>`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const earlyCopy = await runDeadControlProbe(page, {
         viewportName: "desktop",
         checkCopyButtons: true,
@@ -1667,7 +1667,7 @@ describe("probe injected JS script syntax", () => {
             '<!doctype html><body><form id=f onsubmit="event.preventDefault();window.submits=1"></form><button form=f style="width:150px;height:44px">Search docs <kbd>/</kbd></button></body>',
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       await runDeadControlProbe(page, {
         viewportName: "desktop",
         checkCopyButtons: false,
@@ -1683,7 +1683,7 @@ describe("probe injected JS script syntax", () => {
             '<!doctype html><body><button aria-haspopup=dialog onclick="m.hidden=false">Open</button><div id=m role=dialog hidden><form onsubmit="event.preventDefault();window.submits=1"><button>Cancel</button></form></div></body>',
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       await runStateCrawlProbe(page, {
         viewportName: "desktop",
         isMobile: false,
@@ -1709,7 +1709,7 @@ describe("probe injected JS script syntax", () => {
             <script>document.getElementById('top').showModal();</script></body>`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const topFindings = await runDeadControlProbe(page, {
         viewportName: "desktop",
         checkCopyButtons: true,
@@ -1732,7 +1732,7 @@ describe("probe injected JS script syntax", () => {
             <main id="v2" hidden><div class="bar"><button style="height:28px">One</button><button style="height:40px">Two</button></div></main>`,
           ),
       );
-      await injectBendHelpers(page);
+      await injectCreakHelpers(page);
       const navAndPrio = await runStateCrawlProbe(page, {
         viewportName: "desktop",
         isMobile: false,
@@ -1976,5 +1976,26 @@ describe("probe injected JS script syntax", () => {
       useDaemon: false,
     });
     expect(rGood.findings.length).toBe(0);
+  }, 15_000);
+
+  test("skip-link focus reveal does not trigger interaction-shift and wrapped inline <code> does not trigger text-collision", async () => {
+    const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      body { margin: 0; padding: 24px; font: 15px/1.6 system-ui, sans-serif; background: #fff; color: #111; max-width: 340px; }
+      .skip { position: absolute; left: -9999px; top: 8px; padding: 8px 12px; background: #111; color: #fff; }
+      .skip:focus { left: 12px; }
+      code { font: 13px/1.4 ui-monospace, monospace; background: #f3f4f6; padding: 2px 5px; border-radius: 4px; }
+    </style>
+    <a class="skip" href="#main">Skip to content</a>
+    <main id="main">
+      <p>Run <code>creak analyze && creak check --strict-a11y</code> before shipping any UI change to production.</p>
+    </main>`;
+
+    const report = await runCheck({
+      url: "data:text/html," + encodeURIComponent(html),
+      config: { viewports: [{ name: "mobile", width: 375, height: 812, mobile: true, hasTouch: true }], colorSchemes: ["light"] },
+      onlyRules: ["interaction-shift", "text-collision"],
+      useDaemon: false,
+    });
+    expect(report.findings).toEqual([]);
   }, 15_000);
 });

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import os from "node:os";
 import path from "node:path";
 
-const DAEMON_STATE_PATH = path.join(os.tmpdir(), "bend-cdp-daemon.json");
+const DAEMON_STATE_PATH = path.join(os.tmpdir(), "creak-cdp-daemon.json");
 
 export interface DaemonState {
   pid: number;
@@ -16,8 +16,8 @@ export interface DaemonState {
  * Discovers a local Chromium / Google Chrome executable without requiring a separate download.
  */
 export function findChromeExecutable(): string {
-  if (process.env.BEND_CHROME_PATH && existsSync(process.env.BEND_CHROME_PATH)) {
-    return process.env.BEND_CHROME_PATH;
+  if (process.env.CREAK_CHROME_PATH && existsSync(process.env.CREAK_CHROME_PATH)) {
+    return process.env.CREAK_CHROME_PATH;
   }
 
   // 1. Check Playwright's cached Chromium binaries (fast, headless-friendly)
@@ -77,7 +77,7 @@ export function findChromeExecutable(): string {
   }
 
   throw new Error(
-    "Could not find a local Chrome or Chromium binary. Install Google Chrome or set BEND_CHROME_PATH.",
+    "Could not find a local Chrome or Chromium binary. Install Google Chrome or set CREAK_CHROME_PATH.",
   );
 }
 
@@ -146,7 +146,7 @@ export async function acquireBrowser(opts: { useDaemon?: boolean } = {}): Promis
         wsUrl: existing.wsUrl,
         reusedDaemon: true,
         dispose: async () => {
-          // Keep warm daemon alive for fast subsequent `bend verify` / `bend check` runs.
+          // Keep warm daemon alive for fast subsequent `creak verify` / `creak check` runs.
         },
       };
     }
@@ -155,7 +155,7 @@ export async function acquireBrowser(opts: { useDaemon?: boolean } = {}): Promis
   const chromePath = findChromeExecutable();
   const userDataDir = path.join(
     os.tmpdir(),
-    `bend-chrome-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    `creak-chrome-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
   );
   mkdirSync(userDataDir, { recursive: true });
   const stderrLogPath = path.join(userDataDir, "chrome-stderr.log");
@@ -198,9 +198,42 @@ export async function acquireBrowser(opts: { useDaemon?: boolean } = {}): Promis
     proc.unref();
   }
 
-  const wsUrl = useDaemon
-    ? await waitForDevToolsWsUrlFromFiles(userDataDir, stderrLogPath, 10_000)
-    : await waitForDevToolsWsUrl(proc.stderr as ReadableStream<Uint8Array>, 10_000);
+  let disposed = false;
+  const cleanupEphemeral = () => {
+    if (disposed || useDaemon) return;
+    disposed = true;
+    try {
+      proc.kill("SIGTERM");
+    } catch {
+      // ignore
+    }
+    setTimeout(() => {
+      try {
+        proc.kill("SIGKILL");
+      } catch {
+        // already exited
+      }
+    }, 500).unref?.();
+    try {
+      rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      // ignore
+    }
+  };
+
+  if (!useDaemon) {
+    process.once("exit", cleanupEphemeral);
+  }
+
+  let wsUrl: string;
+  try {
+    wsUrl = useDaemon
+      ? await waitForDevToolsWsUrlFromFiles(userDataDir, stderrLogPath, 10_000)
+      : await waitForDevToolsWsUrl(proc.stderr as ReadableStream<Uint8Array>, 10_000);
+  } catch (err) {
+    cleanupEphemeral();
+    throw err;
+  }
   const portMatch = wsUrl.match(/127\.0\.0\.1:(\d+)/);
   const port = portMatch ? Number(portMatch[1]) : 0;
 
@@ -220,16 +253,8 @@ export async function acquireBrowser(opts: { useDaemon?: boolean } = {}): Promis
     reusedDaemon: false,
     dispose: async () => {
       if (!useDaemon) {
-        try {
-          proc.kill("SIGTERM");
-        } catch {
-          // ignore
-        }
-        try {
-          rmSync(userDataDir, { recursive: true, force: true });
-        } catch {
-          // ignore
-        }
+        process.off("exit", cleanupEphemeral);
+        cleanupEphemeral();
       }
     },
   };

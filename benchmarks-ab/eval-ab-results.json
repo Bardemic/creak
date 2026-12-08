@@ -1,0 +1,307 @@
+{
+  "generatedAt": "2026-12-08T10:09:25.570Z",
+  "results": [
+    {
+      "pair": {
+        "id": "haiku-status",
+        "model": "claude-haiku-5-5",
+        "provider": "Anthropic",
+        "app": "PulseCheck"
+      },
+      "control": {
+        "dir": "benchmarks-ab/haiku-status-control",
+        "ready": true,
+        "analyzeCount": 2,
+        "analyzeByCode": {
+          "scroll-focus-clip": 1,
+          "small-target": 1
+        },
+        "analyzeMs": 217,
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "liveErrors": 3,
+        "liveWarnings": 4,
+        "liveTotal": 7,
+        "liveByRule": {
+          "flex-item-squish": 2,
+          "horizontal-overflow": 1,
+          "clipped-focus": 1,
+          "container-overflow": 1,
+          "numeric-jitter": 1,
+          "silent-text-clip": 1
+        },
+        "liveStrictErrors": 9,
+        "liveStrictWarnings": 9,
+        "liveStrictTotal": 18,
+        "liveStrictByRule": {
+          "state-contrast": 6,
+          "hit-target": 1,
+          "mobile-input-zoom": 4,
+          "flex-item-squish": 2,
+          "horizontal-overflow": 1,
+          "clipped-focus": 1,
+          "container-overflow": 1,
+          "numeric-jitter": 1,
+          "silent-text-clip": 1
+        },
+        "sweepWidths": [
+          320,
+          719,
+          720,
+          721,
+          898,
+          899,
+          900,
+          1280
+        ],
+        "overflowWidths": [],
+        "maxSmallControls": 0
+      },
+      "treatment": {
+        "dir": "benchmarks-ab/haiku-status-bend",
+        "ready": true,
+        "analyzeCount": 0,
+        "analyzeByCode": {},
+        "analyzeMs": 94,
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "liveErrors": 0,
+        "liveWarnings": 0,
+        "liveTotal": 0,
+        "liveByRule": {},
+        "liveStrictErrors": 0,
+        "liveStrictWarnings": 5,
+        "liveStrictTotal": 5,
+        "liveStrictByRule": {
+          "hit-target": 2,
+          "mobile-input-zoom": 3
+        },
+        "sweepWidths": [
+          320,
+          479,
+          480,
+          767,
+          768,
+          899,
+          900,
+          1280
+        ],
+        "overflowWidths": [],
+        "maxSmallControls": 5
+      }
+    },
+    {
+      "pair": {
+        "id": "hydrogen-webhooks",
+        "model": "gemini-4-hydrogen",
+        "provider": "Google",
+        "app": "HookForge"
+      },
+      "control": {
+        "dir": "benchmarks-ab/hydrogen-webhooks-control",
+        "ready": true,
+        "analyzeCount": 21,
+        "analyzeByCode": {
+          "truncated-identifier": 3,
+          "viewport-height": 1,
+          "scroll-focus-clip": 4,
+          "token-contrast": 10,
+          "identifier-wrap": 1,
+          "layout-transition": 2
+        },
+        "analyzeMs": 54,
+        "lintErrors": 0,
+        "lintWarnings": 10,
+        "liveErrors": 7,
+        "liveWarnings": 36,
+        "liveTotal": 43,
+        "liveByRule": {
+          "flex-item-squish": 3,
+          "state-contrast": 10,
+          "clipped-focus": 1,
+          "container-overflow": 4,
+          "control-inset-alignment": 1,
+          "control-text-wrap": 3,
+          "hit-target": 1,
+          "numeric-jitter": 2,
+          "silent-text-clip": 3,
+          "truncated-without-tooltip": 15
+        },
+        "liveStrictErrors": 18,
+        "liveStrictWarnings": 47,
+        "liveStrictTotal": 65,
+        "liveStrictByRule": {
+          "state-contrast": 21,
+          "hit-target": 3,
+          "mobile-input-zoom": 9,
+          "flex-item-squish": 3,
+          "clipped-focus": 1,
+          "container-overflow": 4,
+          "control-inset-alignment": 1,
+          "control-text-wrap": 3,
+          "numeric-jitter": 2,
+          "silent-text-clip": 3,
+          "truncated-without-tooltip": 15
+        },
+        "sweepWidths": [
+          320,
+          639,
+          640,
+          767,
+          768,
+          1023,
+          1024,
+          1280
+        ],
+        "overflowWidths": [],
+        "maxSmallControls": 9
+      },
+      "treatment": {
+        "dir": "benchmarks-ab/hydrogen-webhooks-bend",
+        "ready": true,
+        "analyzeCount": 0,
+        "analyzeByCode": {},
+        "analyzeMs": 55,
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "liveErrors": 0,
+        "liveWarnings": 0,
+        "liveTotal": 0,
+        "liveByRule": {},
+        "liveStrictErrors": 6,
+        "liveStrictWarnings": 12,
+        "liveStrictTotal": 18,
+        "liveStrictByRule": {
+          "state-contrast": 6,
+          "hit-target": 3,
+          "mobile-input-zoom": 9
+        },
+        "sweepWidths": [
+          320,
+          639,
+          640,
+          767,
+          768,
+          1023,
+          1024,
+          1280
+        ],
+        "overflowWidths": [],
+        "maxSmallControls": 0
+      }
+    },
+    {
+      "pair": {
+        "id": "luna-queues",
+        "model": "gpt-6-luna",
+        "provider": "OpenAI",
+        "app": "TickGrid"
+      },
+      "control": {
+        "dir": "benchmarks-ab/luna-queues-control",
+        "ready": true,
+        "analyzeCount": 22,
+        "analyzeByCode": {
+          "viewport-height": 3,
+          "token-contrast": 17,
+          "scroll-focus-clip": 1,
+          "small-target": 1
+        },
+        "analyzeMs": 193,
+        "lintErrors": 0,
+        "lintWarnings": 3,
+        "liveErrors": 66,
+        "liveWarnings": 17,
+        "liveTotal": 83,
+        "liveByRule": {
+          "container-overflow": 8,
+          "dead-control": 2,
+          "flex-item-squish": 6,
+          "hit-target": 4,
+          "horizontal-overflow": 3,
+          "missing-focus-indicator": 1,
+          "state-contrast": 39,
+          "text-collision": 2,
+          "ugly-text-wrap": 7,
+          "clipped-focus": 2,
+          "control-inset-alignment": 2,
+          "control-text-wrap": 1,
+          "layout-shift": 1,
+          "numeric-jitter": 3,
+          "truncated-without-tooltip": 2
+        },
+        "liveStrictErrors": 84,
+        "liveStrictWarnings": 22,
+        "liveStrictTotal": 106,
+        "liveStrictByRule": {
+          "state-contrast": 61,
+          "hit-target": 4,
+          "mobile-input-zoom": 1,
+          "container-overflow": 8,
+          "dead-control": 2,
+          "flex-item-squish": 6,
+          "horizontal-overflow": 3,
+          "missing-focus-indicator": 1,
+          "text-collision": 2,
+          "ugly-text-wrap": 7,
+          "clipped-focus": 2,
+          "control-inset-alignment": 2,
+          "control-text-wrap": 1,
+          "layout-shift": 1,
+          "numeric-jitter": 3,
+          "truncated-without-tooltip": 2
+        },
+        "sweepWidths": [
+          320,
+          559,
+          560,
+          561,
+          799,
+          800,
+          801,
+          1280
+        ],
+        "overflowWidths": [
+          320,
+          559,
+          560,
+          561
+        ],
+        "maxSmallControls": 4
+      },
+      "treatment": {
+        "dir": "benchmarks-ab/luna-queues-bend",
+        "ready": true,
+        "analyzeCount": 0,
+        "analyzeByCode": {},
+        "analyzeMs": 234,
+        "lintErrors": 0,
+        "lintWarnings": 0,
+        "liveErrors": 0,
+        "liveWarnings": 0,
+        "liveTotal": 0,
+        "liveByRule": {},
+        "liveStrictErrors": 16,
+        "liveStrictWarnings": 7,
+        "liveStrictTotal": 23,
+        "liveStrictByRule": {
+          "state-contrast": 18,
+          "hit-target": 2,
+          "mobile-input-zoom": 3
+        },
+        "sweepWidths": [
+          320,
+          479,
+          480,
+          481,
+          759,
+          899,
+          900,
+          1280
+        ],
+        "overflowWidths": [],
+        "maxSmallControls": 4
+      }
+    }
+  ]
+}

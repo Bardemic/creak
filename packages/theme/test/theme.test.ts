@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   apcaContrast,
-  defaultBendTheme,
+  defaultCreakTheme,
   defineTheme,
   generateThemeCss,
   SEMANTIC_TOKEN_PAIRS,
@@ -11,12 +11,12 @@ import {
   verifyTheme,
   wcagContrast,
   type ModeTokens,
-} from '@bend/theme';
+} from '@creak/theme';
 
-const VALID_LIGHT: ModeTokens = defaultBendTheme.light;
-const VALID_DARK: ModeTokens = defaultBendTheme.dark;
+const VALID_LIGHT: ModeTokens = defaultCreakTheme.light;
+const VALID_DARK: ModeTokens = defaultCreakTheme.dark;
 
-describe('@bend/theme — WCAG 2.1 AA + APCA compile-time token gate', () => {
+describe('@creak/theme — WCAG 2.1 AA + APCA compile-time token gate', () => {
   test('computes accurate WCAG 2.1 contrast ratios', () => {
     expect(wcagContrast('#000000', '#ffffff')).toBeCloseTo(21, 1);
     expect(wcagContrast('#ffffff', '#ffffff')).toBeCloseTo(1, 2);
@@ -97,19 +97,19 @@ describe('@bend/theme — WCAG 2.1 AA + APCA compile-time token gate', () => {
     expect(mutedViolation!.suggestion!.resultingWcag).toBeGreaterThanOrEqual(4.5);
   });
 
-  test('defaultBendTheme verifies all semantic pairs in both light and dark modes', () => {
-    expect(defaultBendTheme.verification.valid).toBe(true);
-    expect(defaultBendTheme.verification.violations).toHaveLength(0);
-    expect(defaultBendTheme.verification.checkedPairs).toBe(SEMANTIC_TOKEN_PAIRS.length * 2);
+  test('defaultCreakTheme verifies all semantic pairs in both light and dark modes', () => {
+    expect(defaultCreakTheme.verification.valid).toBe(true);
+    expect(defaultCreakTheme.verification.violations).toHaveLength(0);
+    expect(defaultCreakTheme.verification.checkedPairs).toBe(SEMANTIC_TOKEN_PAIRS.length * 2);
   });
 
   test('generates CSS custom properties and strict token variable references', () => {
-    expect(tokenVar('surfaceRaised')).toBe('var(--bend-surface-raised)');
-    expect(tokens.danger).toBe('var(--bend-danger)');
-    const css = generateThemeCss(VALID_LIGHT, VALID_DARK, defaultBendTheme.typography);
+    expect(tokenVar('surfaceRaised')).toBe('var(--creak-surface-raised)');
+    expect(tokens.danger).toBe('var(--creak-danger)');
+    const css = generateThemeCss(VALID_LIGHT, VALID_DARK, defaultCreakTheme.typography);
     expect(css).toContain(':root, [data-theme="light"]');
     expect(css).toContain('[data-theme="dark"]');
-    expect(css).toContain('--bend-danger: #bd112c;');
-    expect(css).toContain('--bend-ink-on-danger: #ffffff;');
+    expect(css).toContain('--creak-danger: #bd112c;');
+    expect(css).toContain('--creak-ink-on-danger: #ffffff;');
   });
 });

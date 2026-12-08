@@ -208,17 +208,17 @@ export class PageSession {
     // never clobber the developer's OS clipboard or trigger browser clipboard permission prompts.
     await this.send("Page.addScriptToEvaluateOnNewDocument", {
       source: `(() => {
-        if (window.__bendClipboardPreloaded) return;
-        window.__bendClipboardPreloaded = true;
-        window.__bendClipboardCount = 0;
+        if (window.__creakClipboardPreloaded) return;
+        window.__creakClipboardPreloaded = true;
+        window.__creakClipboardCount = 0;
         const sandboxWriteText = async () => {
-          window.__bendClipboardCount = (window.__bendClipboardCount || 0) + 1;
+          window.__creakClipboardCount = (window.__creakClipboardCount || 0) + 1;
         };
         const sandboxWrite = async () => {
-          window.__bendClipboardCount = (window.__bendClipboardCount || 0) + 1;
+          window.__creakClipboardCount = (window.__creakClipboardCount || 0) + 1;
         };
-        window.__bendSandboxWriteText = sandboxWriteText;
-        window.__bendSandboxWrite = sandboxWrite;
+        window.__creakSandboxWriteText = sandboxWriteText;
+        window.__creakSandboxWrite = sandboxWrite;
         try {
           if (typeof Clipboard !== "undefined" && Clipboard.prototype) {
             try { Object.defineProperty(Clipboard.prototype, "writeText", { configurable: true, writable: true, value: sandboxWriteText }); } catch {}
@@ -242,12 +242,12 @@ export class PageSession {
           const origExec = Document.prototype.execCommand;
           const sandboxExec = function(cmd, ...rest) {
             if (String(cmd).toLowerCase() === "copy") {
-              window.__bendClipboardCount = (window.__bendClipboardCount || 0) + 1;
+              window.__creakClipboardCount = (window.__creakClipboardCount || 0) + 1;
               return true;
             }
             return origExec.call(this, cmd, ...rest);
           };
-          window.__bendSandboxExec = sandboxExec;
+          window.__creakSandboxExec = sandboxExec;
           Document.prototype.execCommand = sandboxExec;
         } catch {}
       })();`,
@@ -328,7 +328,7 @@ export class PageSession {
       let done = false;
       const finish = () => { if (!done) { done = true; resolve(); } };
       setTimeout(finish, ${fallbackMs});
-      const raf = window.__bendOrigRAF || requestAnimationFrame;
+      const raf = window.__creakOrigRAF || requestAnimationFrame;
       let rem = ${Math.max(1, count)};
       const step = () => {
         if (--rem <= 0) finish();
@@ -347,7 +347,7 @@ export class PageSession {
         let done = false;
         const finish = () => { if (!done) { done = true; resolve(); } };
         setTimeout(finish, 180);
-        const raf = window.__bendOrigRAF || requestAnimationFrame;
+        const raf = window.__creakOrigRAF || requestAnimationFrame;
         raf(() => raf(finish));
       });
     })()`);

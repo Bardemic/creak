@@ -1,6 +1,6 @@
-import { defineBendConfig } from "@bend/core";
+import { defineCreakConfig } from "@creak/core";
 
-export default defineBendConfig({
+export default defineCreakConfig({
   rootDir: "examples/playground",
   rules: {
     "state-contrast": "error",

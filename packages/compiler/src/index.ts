@@ -5,10 +5,10 @@ export {
 } from "./analyze.ts";
 export {
   analyzeJSX,
-  bendCompiler,
+  creakCompiler,
   jsxProgram,
   type AncestryFrame,
-  type BendVitePlugin,
+  type CreakVitePlugin,
   type ElementFact,
   type Kind,
   type Slot,

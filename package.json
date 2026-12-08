@@ -1,5 +1,5 @@
 {
-  "name": "bend-workspace",
+  "name": "creak-workspace",
   "private": true,
   "workspaces": [
     "packages/*",
@@ -10,7 +10,9 @@
     "test:lab": "bun scripts/verify-lab.ts",
     "eval:compiler": "bun scripts/eval-compiler.ts",
     "eval:live": "bun scripts/eval-compiler-live.ts",
-    "bend": "bun packages/cli/src/index.ts",
+    "eval:ab": "bun scripts/eval-ab.ts",
+    "eval:all": "bun run typecheck && bun run test && bun run test:lab && bun run eval:compiler && bun run eval:live && bun run eval:ab",
+    "creak": "bun packages/cli/src/index.ts",
     "playground": "bun --cwd examples/playground dev",
     "typecheck": "bunx tsc --noEmit"
   },

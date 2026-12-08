@@ -1,4 +1,4 @@
-import type { ElementRef, Finding } from "@bend/core";
+import type { ElementRef, Finding } from "@creak/core";
 import type { PageSession } from "../cdp.ts";
 import { sourceOrSelectorKey } from "../source-map.ts";
 
@@ -44,40 +44,40 @@ export async function runDeadControlProbe(
 
   const installEffectSpy = async () => {
     await page.evaluate(`(() => {
-      window.__bendEffectCount = 0;
-      window.__bendClipboardCount = 0;
-      if (window.__bendEffectObserver) {
-        try { window.__bendEffectObserver.disconnect(); } catch {}
+      window.__creakEffectCount = 0;
+      window.__creakClipboardCount = 0;
+      if (window.__creakEffectObserver) {
+        try { window.__creakEffectObserver.disconnect(); } catch {}
       }
       const obs = new MutationObserver((records) => {
         for (const r of records) {
           if (r.type === "childList" && (r.addedNodes.length > 0 || r.removedNodes.length > 0)) {
-            window.__bendEffectCount++;
+            window.__creakEffectCount++;
           } else if (r.type === "characterData") {
-            window.__bendEffectCount++;
+            window.__creakEffectCount++;
           } else if (
             r.type === "attributes" &&
-            r.attributeName !== "data-bend-uid" &&
+            r.attributeName !== "data-creak-uid" &&
             (!r.attributeName || !r.attributeName.startsWith("data-") || r.attributeName === "data-state" || r.attributeName === "data-open")
           ) {
-            window.__bendEffectCount++;
+            window.__creakEffectCount++;
           }
         }
       });
       obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
-      window.__bendEffectObserver = obs;
+      window.__creakEffectObserver = obs;
 
       // Ensure sandboxed clipboard stubs are always active (even if a page replaced navigator.clipboard after preload)
       try {
         const sandboxWriteText =
-          window.__bendSandboxWriteText ||
-          (window.__bendSandboxWriteText = async () => {
-            window.__bendClipboardCount = (window.__bendClipboardCount || 0) + 1;
+          window.__creakSandboxWriteText ||
+          (window.__creakSandboxWriteText = async () => {
+            window.__creakClipboardCount = (window.__creakClipboardCount || 0) + 1;
           });
         const sandboxWrite =
-          window.__bendSandboxWrite ||
-          (window.__bendSandboxWrite = async () => {
-            window.__bendClipboardCount = (window.__bendClipboardCount || 0) + 1;
+          window.__creakSandboxWrite ||
+          (window.__creakSandboxWrite = async () => {
+            window.__creakClipboardCount = (window.__creakClipboardCount || 0) + 1;
           });
         if (navigator.clipboard) {
           if (navigator.clipboard.writeText !== sandboxWriteText) {
@@ -105,16 +105,16 @@ export async function runDeadControlProbe(
         }
       } catch {}
       try {
-        if (!window.__bendSandboxExec || document.execCommand !== window.__bendSandboxExec) {
+        if (!window.__creakSandboxExec || document.execCommand !== window.__creakSandboxExec) {
           const origExec = document.execCommand.bind(document);
           const sandboxExec = function(cmd, ...rest) {
             if (String(cmd).toLowerCase() === "copy") {
-              window.__bendClipboardCount = (window.__bendClipboardCount || 0) + 1;
+              window.__creakClipboardCount = (window.__creakClipboardCount || 0) + 1;
               return true;
             }
             return origExec(cmd, ...rest);
           };
-          window.__bendSandboxExec = sandboxExec;
+          window.__creakSandboxExec = sandboxExec;
           document.execCommand = sandboxExec;
         }
       } catch {}
@@ -124,9 +124,9 @@ export async function runDeadControlProbe(
   const cleanupEffectSpy = async () => {
     await page
       .evaluate(`(() => {
-        if (window.__bendEffectObserver) {
-          try { window.__bendEffectObserver.disconnect(); } catch {}
-          window.__bendEffectObserver = null;
+        if (window.__creakEffectObserver) {
+          try { window.__creakEffectObserver.disconnect(); } catch {}
+          window.__creakEffectObserver = null;
         }
       })()`)
       .catch(() => {});
@@ -146,7 +146,7 @@ export async function runDeadControlProbe(
     // Fallback close for search/menu overlays that do not bind an Escape key listener
     const closeCoords = await page
       .evaluate<{ cx: number; cy: number } | null>(`(() => {
-        const B = window.__bend;
+        const B = window.__creak;
         const dialogs = Array.from(
           document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], form.modal, div.modal')
         ).filter(d => B.isVisible(d));
@@ -190,7 +190,7 @@ export async function runDeadControlProbe(
     page
       .evaluate<string | null>(`(() => {
         const activeNav = document.querySelector('nav button.active, nav button[aria-current="page"], [role="tab"][aria-selected="true"]');
-        return activeNav ? window.__bend.getSelector(activeNav) : null;
+        return activeNav ? window.__creak.getSelector(activeNav) : null;
       })()`)
       .catch(() => null);
 
@@ -212,7 +212,7 @@ export async function runDeadControlProbe(
   // ------------------------------------------------------------------
   if (checkCopyButtons) {
     const copyBtns = await page.evaluate<Array<{ selector: string; label: string; ref: ElementRef }>>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const openDialogs = Array.from(
         document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], aside[class*="inspector"], [class*="drawer-backdrop"] > *, [class*="modal-backdrop"] > *, form.modal, div.modal')
       ).filter(d => B.isVisible(d));
@@ -261,7 +261,7 @@ export async function runDeadControlProbe(
         await installEffectSpy();
         const coords = await page.evaluate<{ cx: number; cy: number } | null>(`(() => {
           const el = document.querySelector(${JSON.stringify(btn.selector)});
-          if (!el || !window.__bend.isVisible(el)) return null;
+          if (!el || !window.__creak.isVisible(el)) return null;
           let r = el.getBoundingClientRect();
           if (r.top < 0 || r.bottom > window.innerHeight) {
             el.scrollIntoView({ block: "center", inline: "nearest" });
@@ -281,8 +281,8 @@ export async function runDeadControlProbe(
         await new Promise((r) => setTimeout(r, 80));
 
         const res = await page.evaluate<{ effects: number; clipboard: number }>(`({
-          effects: window.__bendEffectCount || 0,
-          clipboard: window.__bendClipboardCount || 0,
+          effects: window.__creakEffectCount || 0,
+          clipboard: window.__creakClipboardCount || 0,
         })`);
 
         if (res.clipboard === 0) {
@@ -326,7 +326,7 @@ export async function runDeadControlProbe(
   // ------------------------------------------------------------------
   if (checkDropdownButtons) {
     const dropdownBtns = await page.evaluate<Array<{ selector: string; label: string; ref: ElementRef }>>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const openDialogs = Array.from(
         document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], aside[class*="inspector"], [class*="drawer-backdrop"] > *, [class*="modal-backdrop"] > *, form.modal, div.modal')
       ).filter(d => B.isVisible(d));
@@ -389,7 +389,7 @@ export async function runDeadControlProbe(
         await installEffectSpy();
         const coords = await page.evaluate<{ cx: number; cy: number } | null>(`(() => {
           const el = document.querySelector(${JSON.stringify(btn.selector)});
-          if (!el || !window.__bend.isVisible(el)) return null;
+          if (!el || !window.__creak.isVisible(el)) return null;
           let r = el.getBoundingClientRect();
           if (r.top < 0 || r.bottom > window.innerHeight) {
             el.scrollIntoView({ block: "center", inline: "nearest" });
@@ -405,7 +405,7 @@ export async function runDeadControlProbe(
         if (!coords) continue;
 
         const visibleBefore = await page.evaluate<number>(`(() => {
-          const B = window.__bend;
+          const B = window.__creak;
           let count = 0;
           for (const node of Array.from(document.querySelectorAll("body *"))) {
             if (B.isVisible(node)) count++;
@@ -418,13 +418,13 @@ export async function runDeadControlProbe(
         await new Promise((r) => setTimeout(r, 80));
 
         const res = await page.evaluate<{ effects: number; openPopover: boolean; visibleChanged: boolean }>(`(() => {
-          const B = window.__bend;
+          const B = window.__creak;
           let count = 0;
           for (const node of Array.from(document.querySelectorAll("body *"))) {
             if (B.isVisible(node)) count++;
           }
           return {
-            effects: window.__bendEffectCount || 0,
+            effects: window.__creakEffectCount || 0,
             openPopover: Array.from(document.querySelectorAll('[popover]')).some(p => { try { return p.matches(':popover-open'); } catch { return false; } }),
             visibleChanged: count !== ${visibleBefore},
           };
@@ -468,7 +468,7 @@ export async function runDeadControlProbe(
   if (checkSearchTriggers) {
     const priorNav = await captureActiveNav();
     const searchBtns = await page.evaluate<Array<{ selector: string; label: string; ref: ElementRef }>>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const openDialogs = Array.from(
         document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], aside[class*="inspector"], [class*="drawer-backdrop"] > *, [class*="modal-backdrop"] > *, form.modal, div.modal')
       ).filter(d => B.isVisible(d));
@@ -518,7 +518,7 @@ export async function runDeadControlProbe(
     for (const btn of searchBtns) {
       try {
         const beforeState = await page.evaluate<{ dialogs: number; popovers: number; inputs: number }>(`(() => {
-          const B = window.__bend;
+          const B = window.__creak;
           const dialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], [role="listbox"]')).filter(d => B.isVisible(d)).length;
           const popovers = Array.from(document.querySelectorAll('[popover]')).filter(p => { try { return p.matches(':popover-open') && B.isVisible(p); } catch { return false; } }).length;
           const inputs = Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea')).filter(i => B.isVisible(i)).length;
@@ -527,7 +527,7 @@ export async function runDeadControlProbe(
 
         const coords = await page.evaluate<{ cx: number; cy: number } | null>(`(() => {
           const el = document.querySelector(${JSON.stringify(btn.selector)});
-          if (!el || !window.__bend.isVisible(el)) return null;
+          if (!el || !window.__creak.isVisible(el)) return null;
           const r = el.getBoundingClientRect();
           if (r.width < 20 || r.height < 14 || r.bottom <= 0 || r.top >= window.innerHeight) return null;
           const cx = r.left + r.width / 2;
@@ -549,7 +549,7 @@ export async function runDeadControlProbe(
           revealedInput: boolean;
           activeTag: string;
         }>(`(() => {
-          const B = window.__bend;
+          const B = window.__creak;
           const ae = document.activeElement;
           const tag = ae ? ae.tagName.toLowerCase() : "none";
           const focusedInput = tag === "input" || tag === "textarea" || Boolean(ae && ae.isContentEditable);
@@ -606,7 +606,7 @@ export async function runDeadControlProbe(
     const kbdTargets = await page.evaluate<
       Array<{ kind: "cmd-k" | "slash"; label: string; selector: string; ref: ElementRef }>
     >(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const out = [];
       const seenKind = new Set();
       for (const el of Array.from(document.querySelectorAll("kbd"))) {
@@ -640,7 +640,7 @@ export async function runDeadControlProbe(
         await installEffectSpy();
 
         const beforeDialogs = await page.evaluate<number>(
-          `Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], [role="listbox"], [role="combobox"]')).filter(d => window.__bend.isVisible(d)).length`,
+          `Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], [role="listbox"], [role="combobox"]')).filter(d => window.__creak.isVisible(d)).length`,
         );
 
         const tryKeyCombo = async (modifiers: number, key: string, code: string, text?: string) => {
@@ -664,13 +664,13 @@ export async function runDeadControlProbe(
             const ae = document.activeElement;
             const tag = ae ? ae.tagName.toLowerCase() : "";
             const focusedInput = tag === "input" || tag === "textarea" || Boolean(ae && ae.isContentEditable);
-            const curDialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], [role="listbox"], [role="combobox"]')).filter(d => window.__bend.isVisible(d)).length;
+            const curDialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], [role="listbox"], [role="combobox"]')).filter(d => window.__creak.isVisible(d)).length;
             const openPopover = Array.from(document.querySelectorAll('[popover]')).some(p => { try { return p.matches(':popover-open'); } catch { return false; } });
             return {
               focusedInput,
               dialogDelta: curDialogs - ${beforeDialogs},
               openPopover,
-              effects: window.__bendEffectCount || 0,
+              effects: window.__creakEffectCount || 0,
             };
           })()`);
         };

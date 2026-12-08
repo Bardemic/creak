@@ -1,4 +1,4 @@
-import type { Finding, RuleId } from "@bend/core";
+import type { Finding, RuleId } from "@creak/core";
 
 function hashStr(str: string): string {
   let h = 2166136261;

@@ -16,7 +16,7 @@ export interface CdpBrowserLike {
 }
 
 /**
- * Bridges Bend's zero-dependency CDP client (`@bend/probe`) to `@bend/compiler`'s
+ * Bridges Creak's zero-dependency CDP client (`@creak/probe`) to `@creak/compiler`'s
  * structural `BrowserLike` interface (`verifyInBrowser`) without needing Playwright.
  */
 export function createCdpBrowserAdapter(client: CdpClient): CdpBrowserLike {

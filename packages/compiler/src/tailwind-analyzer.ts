@@ -524,9 +524,9 @@ export function analyzeTailwind(files: Source[]): TailwindAnalysisResult {
           const minWcag = iconOnly || isLarge ? 3.0 : 4.5
           const minApca = iconOnly ? 30 : 45
           const fails = (fg: RGBA, bg: RGBA, surface: RGB): { ratio: number; lc: number } | null => {
-            if (fg.a < 0.85 || bg.a < 0.85) return null
-            const fgRgb = composite(fg, surface)
+            if (fg.a < 0.35 || bg.a < 0.85) return null
             const bgRgb = composite(bg, surface)
+            const fgRgb = composite(fg, bgRgb)
             const ratio = wcagRatio(fgRgb, bgRgb)
             const lc = APCAcontrast(sRGBtoY(fgRgb), sRGBtoY(bgRgb))
             const bad = iconOnly ? ratio < 3.0 : ratio < 3.0 || (Math.abs(lc) < minApca && ratio < minWcag)
@@ -736,8 +736,8 @@ export function analyzeTailwind(files: Source[]): TailwindAnalysisResult {
           hasFocusWithin ||
           allClasses.some((c) =>
             tag === 'button' || tag === 'a'
-              ? /^(?:focus|focus-visible):(?:ring|outline-(?!none)|border-|bg-|shadow-)/.test(c)
-              : /^(?:focus|focus-visible):(?:ring|outline-(?!none)|border-|shadow-)/.test(c),
+              ? /^(?:focus|focus-visible):(?:ring|outline(?!-none)(?:$|-)|border-|bg-|shadow-)/.test(c)
+              : /^(?:focus|focus-visible):(?:ring|outline(?!-none)(?:$|-)|border-|shadow-)/.test(c),
           )
         if (stripsOutline && !hasReplacement) {
           findings.push({
@@ -875,12 +875,13 @@ export function analyzeTailwind(files: Source[]): TailwindAnalysisResult {
       // 9. Tailwind small-target (explicit < 24px width/height on visible interactive controls without padding)
       if (!isDisabled && (tag === 'button' || tag === 'a' || tag === 'input')) {
         const inputType = getStringAttr(attrs, 'type')
-        const isHiddenInput = inputType === 'hidden'
+        // Hidden inputs are invisible; range inputs use `h-2` to style the visual slider track, not the thumb hit area
+        const isExemptInput = inputType === 'hidden' || inputType === 'range'
         const insideLabel =
           tag === 'input' &&
           (inputType === 'checkbox' || inputType === 'radio') &&
           stack.some((anc) => anc.tag === 'label')
-        if (!isHiddenInput && !insideLabel && !allClasses.includes('opacity-0')) {
+        if (!isExemptInput && !insideLabel && !allClasses.includes('opacity-0')) {
           let wPx: number | undefined
           let hPx: number | undefined
           let hasPadX = false

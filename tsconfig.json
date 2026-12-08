@@ -5,6 +5,6 @@
     "packages/*/src/**/*.tsx",
     "packages/*/test/**/*.ts",
     "packages/*/test/**/*.tsx",
-    "bend.config.ts"
+    "creak.config.ts"
   ]
 }

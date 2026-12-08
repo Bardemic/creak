@@ -1,4 +1,4 @@
-import type { Finding } from "@bend/core";
+import type { Finding } from "@creak/core";
 import type { PageSession } from "../cdp.ts";
 
 export interface ViewportTouchProbeOptions {
@@ -34,7 +34,7 @@ export async function runViewportTouchProbe(
   }
 
   return page.evaluate<Finding[]>(`(() => {
-    const B = window.__bend;
+    const B = window.__creak;
     const findings = [];
     const seen = new Set();
     const vpName = ${JSON.stringify(opts.viewportName)};

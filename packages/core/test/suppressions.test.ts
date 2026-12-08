@@ -25,15 +25,15 @@ function makeFinding(overrides: Partial<Finding> = {}): Finding {
 }
 
 describe("TS-style suppressions", () => {
-  test("parses JSX @bend-ignore, @bend-expect, and @bend-ignore-file", () => {
+  test("parses JSX @creak-ignore, @creak-expect, and @creak-ignore-file", () => {
     const code = [
-      "/* @bend-ignore-file touch-hover -- desktop-only app */",
+      "/* @creak-ignore-file touch-hover -- desktop-only app */",
       "export function Demo() {",
       "  return (",
       "    <div>",
-      "      {/* @bend-ignore state-contrast@hover -- intentional ghost fade */}",
+      "      {/* @creak-ignore state-contrast@hover -- intentional ghost fade */}",
       "      <button>Ghost</button>",
-      "      {/* @bend-expect numeric-jitter -- migrating to tabular-nums */}",
+      "      {/* @creak-expect numeric-jitter -- migrating to tabular-nums */}",
       "      <span>123</span>",
       "    </div>",
       "  );",
@@ -55,7 +55,7 @@ describe("TS-style suppressions", () => {
     expect(parsed.allExpects[0]?.rule).toBe("numeric-jitter");
   });
 
-  test("condition-scoped @bend-ignore only suppresses matching condition", () => {
+  test("condition-scoped @creak-ignore only suppresses matching condition", () => {
     const virtualFiles = {
       "src/App.tsx": [
         "1",
@@ -66,7 +66,7 @@ describe("TS-style suppressions", () => {
         "6",
         "7",
         "8",
-        "      {/* @bend-ignore state-contrast@disabled -- muted by design */}",
+        "      {/* @creak-ignore state-contrast@disabled -- muted by design */}",
         "      <button>Save</button>",
       ].join("\n"),
     };
@@ -84,7 +84,7 @@ describe("TS-style suppressions", () => {
     expect(result.suppressed[0]?.finding.id).toBe(disabledFinding.id);
   });
 
-  test("flags unused @bend-expect like @ts-expect-error", () => {
+  test("flags unused @creak-expect like @ts-expect-error", () => {
     const virtualFiles = {
       "src/App.tsx": [
         "1",
@@ -95,12 +95,12 @@ describe("TS-style suppressions", () => {
         "6",
         "7",
         "8",
-        "      {/* @bend-expect state-contrast -- waiting on design */}",
+        "      {/* @creak-expect state-contrast -- waiting on design */}",
         "      <button>Fixed Button</button>",
       ].join("\n"),
     };
 
-    // Element now only has a different finding (not state-contrast), so @bend-expect is stale!
+    // Element now only has a different finding (not state-contrast), so @creak-expect is stale!
     const otherFinding = makeFinding({
       id: "control-text-wrap:btn@mobile",
       rule: "control-text-wrap",

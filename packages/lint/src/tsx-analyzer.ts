@@ -7,7 +7,7 @@ import {
   type Finding,
   type RGBA,
   type RuleId,
-} from "@bend/core";
+} from "@creak/core";
 import ts from "typescript";
 import { resolveTailwindColor } from "./tailwind-colors.ts";
 

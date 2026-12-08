@@ -62,7 +62,7 @@ export async function analyzeProject(project: string, manifest?: string) {
     ...controlSizeFindings(css.sizedClasses, allElements),
   )
   const router = discoverRoutes(files)
-  const fixturePath = manifest ? resolve(manifest) : join(root, 'bend.fixtures.ts')
+  const fixturePath = manifest ? resolve(manifest) : join(root, 'creak.fixtures.ts')
   const configured = manifest !== undefined || existsSync(fixturePath)
   const fixtures: readonly Fixture[] = configured
     ? (await import(pathToFileURL(fixturePath).href)).default
@@ -99,7 +99,7 @@ export async function analyzeProject(project: string, manifest?: string) {
 export function humanReport(report: ProjectAnalysisReport) {
   const s = report.summary
   return [
-    `bend analyze ${report.project}`,
+    `creak analyze ${report.project}`,
     `${s.jsxFiles} JSX files, ${s.cssFiles} CSS files, ${s.dynamicStressSlots} dynamic stress slots, ${s.hiddenButtons} hidden buttons.`,
     `${s.routes} routes, ${s.viewports} shape-transition viewports, ${s.plannedCases} planned cases. ${report.plan.missingFixtures.length} routes need fixtures.`,
     `Widths (px) — ${report.css.viewports.join(', ')}`,

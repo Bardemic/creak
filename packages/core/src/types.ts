@@ -86,7 +86,7 @@ export interface ElementRef {
   text?: string;
   classes?: string;
   source?: SourceLocation;
-  /** Inline suppression attributes stamped by @bend/vite-plugin or authored directly in HTML. */
+  /** Inline suppression attributes stamped by @creak/vite-plugin or authored directly in HTML. */
   domIgnores?: string[];
   domExpects?: string[];
 }
@@ -101,7 +101,7 @@ export interface CounterfactualFix {
 }
 
 export interface Finding {
-  /** Deterministic, stable ID suitable for `bend verify <id>`. */
+  /** Deterministic, stable ID suitable for `creak verify <id>`. */
   id: string;
   rule: RuleId;
   severity: Exclude<Severity, "off">;
@@ -163,7 +163,7 @@ export interface ViewportSpec {
   hasTouch?: boolean;
 }
 
-export interface BendConfig {
+export interface CreakConfig {
   rules?: Partial<Record<RuleId, Severity>>;
   ignore?: ConfigIgnoreEntry[];
   viewports?: ViewportSpec[];
@@ -171,7 +171,7 @@ export interface BendConfig {
   colorSchemes?: Array<"light" | "dark">;
   /** Fail exit code on "error" (default) or "warn". */
   failOn?: "error" | "warn";
-  /** Report unused @bend-expect directives as errors. Defaults to true. */
+  /** Report unused @creak-expect directives as errors. Defaults to true. */
   strictExpect?: boolean;
   /** Enable strict WCAG/APCA Lc 60 accessibility thresholds (default false: focuses on genuinely broken/unreadable UI). */
   strictA11y?: boolean;

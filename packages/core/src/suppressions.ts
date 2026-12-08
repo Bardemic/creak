@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { isRuleId } from "./rules.ts";
 import type {
-  BendConfig,
+  CreakConfig,
   ConfigIgnoreEntry,
   Finding,
   RuleId,
@@ -11,7 +11,7 @@ import type {
   SuppressionKind,
 } from "./types.ts";
 
-const DIRECTIVE_REGEX = /@bend-(ignore-file|ignore|expect)\b([^\n*/>]*)/g;
+const DIRECTIVE_REGEX = /@creak-(ignore-file|ignore|expect)\b([^\n*/>]*)/g;
 
 /**
  * Parses a directive body such as:
@@ -102,7 +102,7 @@ export interface ParsedSourceDirectives {
 }
 
 /**
- * Extracts @bend-ignore, @bend-expect, and @bend-ignore-file pragmas from source text.
+ * Extracts @creak-ignore, @creak-expect, and @creak-ignore-file pragmas from source text.
  * Supports JSX `{/* ... *\/}`, JS `// ...`, block `/* ... *\/`, and HTML `<!-- ... -->`.
  */
 export function parseSourceDirectives(
@@ -221,9 +221,9 @@ function configEntryMatchesFinding(entry: ConfigIgnoreEntry, finding: Finding): 
 }
 
 export interface ApplySuppressionsOptions {
-  config?: BendConfig;
+  config?: CreakConfig;
   rootDir?: string;
-  /** Optional DOM-level @bend-expect directives collected from the live page (so unused ones are detected). */
+  /** Optional DOM-level @creak-expect directives collected from the live page (so unused ones are detected). */
   pageExpects?: SuppressionDirective[];
   /** Optional in-memory source map for testing without disk IO. */
   virtualFiles?: Record<string, string>;
@@ -237,8 +237,8 @@ export interface ApplySuppressionsResult {
 }
 
 /**
- * Resolves all 3 suppression layers (DOM attributes, source comments on disk, bend.config.ts)
- * against a list of findings and tracks unused `@bend-expect` directives.
+ * Resolves all 3 suppression layers (DOM attributes, source comments on disk, creak.config.ts)
+ * against a list of findings and tracks unused `@creak-expect` directives.
  */
 export function applySuppressions(
   findings: Finding[],
@@ -293,7 +293,7 @@ export function applySuppressions(
   for (const finding of findings) {
     let matchedDirective: SuppressionDirective | null = null;
 
-    // 1. Check DOM attributes (data-bend-ignore / data-bend-expect)
+    // 1. Check DOM attributes (data-creak-ignore / data-creak-expect)
     const domDirectives: SuppressionDirective[] = [];
     for (const raw of finding.where.domIgnores ?? []) {
       domDirectives.push(
@@ -360,7 +360,7 @@ export function applySuppressions(
       }
     }
 
-    // 3. Check bend.config.ts ignore rules
+    // 3. Check creak.config.ts ignore rules
     if (!matchedDirective && options.config?.ignore) {
       for (const entry of options.config.ignore) {
         if (configEntryMatchesFinding(entry, finding)) {

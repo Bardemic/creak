@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { Finding } from "@bend/core";
+import type { Finding } from "@creak/core";
 import { originalPositionFor, TraceMap } from "@jridgewell/trace-mapping";
 import type { PageSession } from "./cdp.ts";
 
@@ -7,14 +7,14 @@ import type { PageSession } from "./cdp.ts";
  * In-page helper library injected into the target page once per navigation.
  * Provides:
  *  - Stable CSS selector generation
- *  - Zero-config React Fiber source attribution + @bend/vite-plugin `data-bend-src` support
- *  - Collection of `data-bend-ignore` and `data-bend-expect` attributes
+ *  - Zero-config React Fiber source attribution + @creak/vite-plugin `data-creak-src` support
+ *  - Collection of `data-creak-ignore` and `data-creak-expect` attributes
  *  - Visibility & intentional-exemption filters (sr-only, hidden accordions, scroll containers)
  *  - Deterministic short hash for stable finding IDs
  */
 export const IN_PAGE_HELPERS_SCRIPT = `
 (() => {
-  if (window.__bend) return;
+  if (window.__creak) return;
 
   function stableHash(str) {
     let h = 2166136261;
@@ -49,9 +49,9 @@ export const IN_PAGE_HELPERS_SCRIPT = `
       const idSel = "#" + cssEscape(el.id);
       if (isUniqueSelector(idSel, el)) return idSel;
     }
-    const existingUid = el.getAttribute("data-bend-uid");
+    const existingUid = el.getAttribute("data-creak-uid");
     if (existingUid) {
-      const uidSel = '[data-bend-uid="' + existingUid + '"]';
+      const uidSel = '[data-creak-uid="' + existingUid + '"]';
       if (isUniqueSelector(uidSel, el)) return uidSel;
     }
 
@@ -64,10 +64,10 @@ export const IN_PAGE_HELPERS_SCRIPT = `
         const candidate = "#" + cssEscape(cur.id) + (parts.length ? " > " + parts.join(" > ") : "");
         if (isUniqueSelector(candidate, el)) return candidate;
       }
-      const bendTestId = cur.getAttribute("data-testid") || cur.getAttribute("data-bend-id");
-      if (bendTestId) {
-        const attrName = cur.hasAttribute("data-testid") ? "data-testid" : "data-bend-id";
-        const piece = part + '[' + attrName + '="' + bendTestId.replace(/"/g, '\\\\"') + '"]';
+      const creakTestId = cur.getAttribute("data-testid") || cur.getAttribute("data-creak-id");
+      if (creakTestId) {
+        const attrName = cur.hasAttribute("data-testid") ? "data-testid" : "data-creak-id";
+        const piece = part + '[' + attrName + '="' + creakTestId.replace(/"/g, '\\\\"') + '"]';
         const candidate = piece + (parts.length ? " > " + parts.join(" > ") : "");
         if (isUniqueSelector(candidate, el)) return candidate;
       }
@@ -88,11 +88,11 @@ export const IN_PAGE_HELPERS_SCRIPT = `
     const built = parts.join(" > ") || el.tagName.toLowerCase();
     if (isUniqueSelector(built, el)) return built;
     const uid = "b" + (nextUid++);
-    el.setAttribute("data-bend-uid", uid);
-    return '[data-bend-uid="' + uid + '"]';
+    el.setAttribute("data-creak-uid", uid);
+    return '[data-creak-uid="' + uid + '"]';
   }
 
-  function parseBendSrcAttr(raw) {
+  function parseCreakSrcAttr(raw) {
     if (!raw) return null;
     // Format: "src/App.tsx:42:7" or "src/App.tsx:42:7@ComponentName"
     const [locPart, compPart] = raw.split("@");
@@ -181,14 +181,14 @@ export const IN_PAGE_HELPERS_SCRIPT = `
   }
 
   function getSourceLocation(el) {
-    // 1. Prefer explicit @bend/vite-plugin stamp on element or nearest stamped ancestor
+    // 1. Prefer explicit @creak/vite-plugin stamp on element or nearest stamped ancestor
     let cur = el;
     let depth = 0;
     let stamped = null;
     while (cur && cur.nodeType === 1 && depth < 4) {
-      const attr = cur.getAttribute("data-bend-src");
+      const attr = cur.getAttribute("data-creak-src");
       if (attr) {
-        stamped = parseBendSrcAttr(attr);
+        stamped = parseCreakSrcAttr(attr);
         if (stamped) break;
       }
       cur = cur.parentElement;
@@ -217,8 +217,8 @@ export const IN_PAGE_HELPERS_SCRIPT = `
       if (v) {
         values.push(v);
       }
-      // data-bend-expect applies strictly to the annotated element itself
-      if (attrName === "data-bend-expect") break;
+      // data-creak-expect applies strictly to the annotated element itself
+      if (attrName === "data-creak-expect") break;
       cur = cur.parentElement;
       depth++;
     }
@@ -231,8 +231,8 @@ export const IN_PAGE_HELPERS_SCRIPT = `
       ? el.className.trim().slice(0, 140)
       : (el.getAttribute("class") || "").trim().slice(0, 140);
     const source = getSourceLocation(el);
-    const domIgnores = collectDomAttributes(el, "data-bend-ignore");
-    const domExpects = collectDomAttributes(el, "data-bend-expect");
+    const domIgnores = collectDomAttributes(el, "data-creak-ignore");
+    const domExpects = collectDomAttributes(el, "data-creak-expect");
 
     return {
       selector: getSelector(el),
@@ -299,9 +299,9 @@ export const IN_PAGE_HELPERS_SCRIPT = `
 
   function collectPageExpects() {
     const out = [];
-    const nodes = document.querySelectorAll("[data-bend-expect]");
+    const nodes = document.querySelectorAll("[data-creak-expect]");
     for (const el of nodes) {
-      const raw = el.getAttribute("data-bend-expect");
+      const raw = el.getAttribute("data-creak-expect");
       if (!raw) continue;
       const src = getSourceLocation(el);
       out.push({
@@ -314,7 +314,7 @@ export const IN_PAGE_HELPERS_SCRIPT = `
     return out;
   }
 
-  window.__bend = {
+  window.__creak = {
     stableHash,
     getSelector,
     getSourceLocation,
@@ -327,7 +327,7 @@ export const IN_PAGE_HELPERS_SCRIPT = `
 })();
 `;
 
-export async function injectBendHelpers(page: PageSession): Promise<void> {
+export async function injectCreakHelpers(page: PageSession): Promise<void> {
   await page.evaluate(IN_PAGE_HELPERS_SCRIPT);
 }
 

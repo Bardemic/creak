@@ -1,6 +1,6 @@
-import type { ElementRef, Finding } from "@bend/core";
+import type { ElementRef, Finding } from "@creak/core";
 import type { PageSession } from "../cdp.ts";
-import { injectBendHelpers, sourceOrSelectorKey } from "../source-map.ts";
+import { injectCreakHelpers, sourceOrSelectorKey } from "../source-map.ts";
 
 export interface LayoutShiftProbeOptions {
   url: string;
@@ -29,7 +29,7 @@ export async function runLayoutShiftProbe(
   // ------------------------------------------------------------------
   if (opts.checkUnsizedMedia || opts.checkNumericJitter) {
     const inPage = await page.evaluate<Finding[]>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const out = [];
       const seen = new Set();
       const vpName = ${JSON.stringify(opts.viewportName)};
@@ -242,10 +242,10 @@ export async function runLayoutShiftProbe(
   // ------------------------------------------------------------------
   if (opts.checkInteractionShift) {
     await page.evaluate(`(() => {
-      let style = document.getElementById("__bend-freeze-transitions");
+      let style = document.getElementById("__creak-freeze-transitions");
       if (!style) {
         style = document.createElement("style");
-        style.id = "__bend-freeze-transitions";
+        style.id = "__creak-freeze-transitions";
         style.textContent = "* { transition-duration: 0s !important; animation-duration: 0s !important; }";
         document.head.appendChild(style);
       }
@@ -253,12 +253,15 @@ export async function runLayoutShiftProbe(
 
     try {
       const interactives = await page.evaluate<Array<{ selector: string; ref: ElementRef }>>(`(() => {
-        const B = window.__bend;
+        const B = window.__creak;
         const sel = 'button, a[href], [role="button"], [role="tab"]';
         const seenSigs = new Set();
         const out = [];
         for (const el of Array.from(document.querySelectorAll(sel))) {
           if (!B.isVisible(el)) continue;
+          // Skip off-screen WCAG skip-links (left: -9999px) which intentionally move on-screen on :focus
+          const initRect = el.getBoundingClientRect();
+          if (initRect.right <= 0 || initRect.bottom <= 0 || el.offsetLeft < -100) continue;
           const sig = B.getStyleSignature(el);
           if (seenSigs.has(sig)) continue;
           seenSigs.add(sig);
@@ -285,7 +288,7 @@ export async function runLayoutShiftProbe(
           if (el.parentElement) targets.push(el.parentElement);
           // Use layout metrics (offsetWidth/offsetHeight/offsetLeft/offsetTop) so intentional GPU transform: scale() is NOT falsely flagged!
           return targets.map(t => ({
-            sel: window.__bend.getSelector(t),
+            sel: window.__creak.getSelector(t),
             x: t.offsetLeft,
             y: t.offsetTop,
             w: t.offsetWidth,
@@ -318,7 +321,7 @@ export async function runLayoutShiftProbe(
               const cs = getComputedStyle(el);
               return {
                 boxes: targets.map(t => ({
-                  sel: window.__bend.getSelector(t),
+                  sel: window.__creak.getSelector(t),
                   x: t.offsetLeft,
                   y: t.offsetTop,
                   w: t.offsetWidth,
@@ -388,7 +391,7 @@ export async function runLayoutShiftProbe(
           buttons: Array<{ sel: string; label: string; cx: number; cy: number; x: number; y: number; w: number }>;
         }>
       >(`(() => {
-        const B = window.__bend;
+        const B = window.__creak;
         const out = [];
         const containers = Array.from(document.querySelectorAll("div, section, [role='tablist'], [role='group']"));
         for (const c of containers) {
@@ -444,7 +447,7 @@ export async function runLayoutShiftProbe(
               clientW: document.documentElement.clientWidth,
               boxes: sels.map((s) => {
                 const el = document.querySelector(s);
-                if (!el || !window.__bend.isVisible(el)) return null;
+                if (!el || !window.__creak.isVisible(el)) return null;
                 const r = el.getBoundingClientRect();
                 return { x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width };
               }),
@@ -499,7 +502,7 @@ export async function runLayoutShiftProbe(
           // Restore initial pill selection
           const restoreCoords = await page.evaluate<{ cx: number; cy: number } | null>(`(() => {
             const el = document.querySelector(${JSON.stringify(first.sel)});
-            if (!el || !window.__bend.isVisible(el)) return null;
+            if (!el || !window.__creak.isVisible(el)) return null;
             const r = el.getBoundingClientRect();
             return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
           })()`).catch(() => null);
@@ -510,7 +513,7 @@ export async function runLayoutShiftProbe(
         }
       }
     } finally {
-      await page.evaluate(`document.getElementById("__bend-freeze-transitions")?.remove()`);
+      await page.evaluate(`document.getElementById("__creak-freeze-transitions")?.remove()`);
     }
   }
 
@@ -558,8 +561,8 @@ async function runColdLoadStagedShiftReplay(
   // Preserve detected dark-mode strategy across the cold-load Page.navigate reload
   const savedDarkMode = await page
     .evaluate<{ strategy: string | null; appRoot: string | null }>(`(() => ({
-      strategy: typeof window.__bendDarkModeStrategy === "string" ? window.__bendDarkModeStrategy : null,
-      appRoot: typeof window.__bendDarkModeAppRoot === "string" ? window.__bendDarkModeAppRoot : null,
+      strategy: typeof window.__creakDarkModeStrategy === "string" ? window.__creakDarkModeStrategy : null,
+      appRoot: typeof window.__creakDarkModeAppRoot === "string" ? window.__creakDarkModeAppRoot : null,
     }))()`)
     .catch(() => ({ strategy: null, appRoot: null }));
 
@@ -588,11 +591,11 @@ async function runColdLoadStagedShiftReplay(
       }
     })()`).catch(() => {});
     await new Promise((r) => setTimeout(r, 250));
-    await injectBendHelpers(page);
+    await injectCreakHelpers(page);
     if (savedDarkMode.strategy) {
       await page.evaluate(`(() => {
-        window.__bendDarkModeStrategy = ${JSON.stringify(savedDarkMode.strategy)};
-        window.__bendDarkModeAppRoot = ${JSON.stringify(savedDarkMode.appRoot)};
+        window.__creakDarkModeStrategy = ${JSON.stringify(savedDarkMode.strategy)};
+        window.__creakDarkModeAppRoot = ${JSON.stringify(savedDarkMode.appRoot)};
       })()`).catch(() => {});
     }
 
@@ -600,7 +603,7 @@ async function runColdLoadStagedShiftReplay(
       return page.evaluate<
         Record<string, { x: number; y: number; w: number; h: number; ref: ElementRef }>
       >(`(() => {
-        const B = window.__bend;
+        const B = window.__creak;
         const map = {};
         const els = Array.from(document.querySelectorAll("h1, h2, h3, p, button, a, nav, main > *, section, article, [data-testid]"));
         for (const el of els.slice(0, 120)) {

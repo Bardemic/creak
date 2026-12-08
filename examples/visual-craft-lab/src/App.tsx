@@ -32,7 +32,7 @@ function CleanMode() {
       <div className="lab-card">
         <h1 className="clean-gradient-hero">Precision Baseline</h1>
         <p style={{ margin: "6px 0 12px", color: "var(--muted)", fontSize: 13 }}>
-          All patterns below are intentionally clean craft — Bend should emit zero findings here (0.1 hours · © 2026 · Jan 22 · 30d).
+          All patterns below are intentionally clean craft — Creak should emit zero findings here (0.1 hours · © 2026 · Jan 22 · 30d).
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
           <div className="clean-segmented" role="group" aria-label="View switch">

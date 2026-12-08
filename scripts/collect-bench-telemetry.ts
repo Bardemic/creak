@@ -14,8 +14,8 @@ export interface RunTelemetry {
   totalTokens: number;
   durationSec: number;
   turns: number;
-  bendCliCalls: Array<{ cmd: string; durationMs: number }>;
-  totalBendCliMs: number;
+  creakCliCalls: Array<{ cmd: string; durationMs: number }>;
+  totalCreakCliMs: number;
 }
 
 function walkFiles(dir: string, pred: (name: string) => boolean, maxAgeHours = 48): string[] {
@@ -49,10 +49,10 @@ function walkFiles(dir: string, pred: (name: string) => boolean, maxAgeHours = 4
   return out;
 }
 
-function extractBendCliTimingsFromText(rawText: string): Array<{ cmd: string; durationMs: number }> {
+function extractCreakCliTimingsFromText(rawText: string): Array<{ cmd: string; durationMs: number }> {
   const results: Array<{ cmd: string; durationMs: number }> = [];
-  // Matches `bend check http://... (11234ms)`, `bend check lint (6 files) (28ms)`, and `bend verify ... (920ms)`
-  const re = /bend (check|verify)\s+([^\r\n\\"]{2,120}?)\s+\((\d+)ms\)/g;
+  // Matches `creak check http://... (11234ms)`, `creak check lint (6 files) (28ms)`, and `creak verify ... (920ms)`
+  const re = /creak (check|verify)\s+([^\r\n\\"]{2,120}?)\s+\((\d+)ms\)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(rawText)) !== null) {
     const sub = m[1]!;
@@ -62,7 +62,7 @@ function extractBendCliTimingsFromText(rawText: string): Array<{ cmd: string; du
       results.push({ cmd: sub === "verify" ? `verify ${target}` : target, durationMs });
     }
   }
-  // Also catch `bend verify` summary lines: `✓ FIXED (7521ms)` or `✗ STILL FAILING (920ms)`
+  // Also catch `creak verify` summary lines: `✓ FIXED (7521ms)` or `✗ STILL FAILING (920ms)`
   const verifyRe = /(?:✓ FIXED|✗ STILL FAILING)\s+\((\d+)ms\)/g;
   while ((m = verifyRe.exec(rawText)) !== null) {
     const durationMs = Number(m[1]);
@@ -70,7 +70,7 @@ function extractBendCliTimingsFromText(rawText: string): Array<{ cmd: string; du
       results.push({ cmd: "verify", durationMs });
     }
   }
-  // Also catch `bend check --json` outputs containing `"durationMs": 5734` alongside `"url": "http://..."`
+  // Also catch `creak check --json` outputs containing `"durationMs": 5734` alongside `"url": "http://..."`
   if (results.length === 0 && rawText.includes('"durationMs"') && rawText.includes('"findings"')) {
     const jsonRe = /"url"\s*:\s*"([^"]+)"[\s\S]{0,600}?"durationMs"\s*:\s*(\d+)/g;
     while ((m = jsonRe.exec(rawText)) !== null) {
@@ -131,7 +131,7 @@ function parseCodexSession(filePath: string, benchId: string): RunTelemetry {
             : Array.isArray(rawOut)
               ? rawOut.map((part: { text?: string }) => part?.text ?? "").join("")
               : "";
-        if (text) cliCalls.push(...extractBendCliTimingsFromText(text));
+        if (text) cliCalls.push(...extractCreakCliTimingsFromText(text));
       }
     } catch {
       // ignore malformed line
@@ -150,8 +150,8 @@ function parseCodexSession(filePath: string, benchId: string): RunTelemetry {
     totalTokens: totalTokens || inputTokens + outputTokens,
     durationSec: firstTs < Infinity ? Number(((lastTs - firstTs) / 1000).toFixed(1)) : 0,
     turns,
-    bendCliCalls: cliCalls,
-    totalBendCliMs: cliCalls.reduce((s, c) => s + c.durationMs, 0),
+    creakCliCalls: cliCalls,
+    totalCreakCliMs: cliCalls.reduce((s, c) => s + c.durationMs, 0),
   };
 }
 
@@ -198,7 +198,7 @@ function parseClaudeSession(filePath: string, benchId: string): RunTelemetry {
                 : Array.isArray(block.content)
                   ? block.content.map((c: { text?: string }) => c?.text ?? "").join("\n")
                   : "";
-            if (text) cliCalls.push(...extractBendCliTimingsFromText(text));
+            if (text) cliCalls.push(...extractCreakCliTimingsFromText(text));
           }
         }
       }
@@ -228,8 +228,8 @@ function parseClaudeSession(filePath: string, benchId: string): RunTelemetry {
     totalTokens: inputTokens + outputTokens,
     durationSec: firstTs < Infinity ? Number(((lastTs - firstTs) / 1000).toFixed(1)) : 0,
     turns: msgUsage.size,
-    bendCliCalls: cliCalls,
-    totalBendCliMs: cliCalls.reduce((s, c) => s + c.durationMs, 0),
+    creakCliCalls: cliCalls,
+    totalCreakCliMs: cliCalls.reduce((s, c) => s + c.durationMs, 0),
   };
 }
 
@@ -268,7 +268,7 @@ function parseAntigravitySession(filePath: string, benchId: string): RunTelemetr
       if ((obj.type === "GENERIC" || obj.type === "SYSTEM_MESSAGE") && typeof obj.content === "string") {
         // Ignore echoed command lines; only parse command outputs
         if (obj.content.includes("Command output:") || obj.content.includes("finished with result:")) {
-          cliCalls.push(...extractBendCliTimingsFromText(obj.content));
+          cliCalls.push(...extractCreakCliTimingsFromText(obj.content));
         }
       }
     } catch {
@@ -288,8 +288,8 @@ function parseAntigravitySession(filePath: string, benchId: string): RunTelemetr
     totalTokens: inputTokens + outputTokens,
     durationSec: firstTs < Infinity ? Number(((lastTs - firstTs) / 1000).toFixed(1)) : 0,
     turns,
-    bendCliCalls: cliCalls,
-    totalBendCliMs: cliCalls.reduce((s, c) => s + c.durationMs, 0),
+    creakCliCalls: cliCalls,
+    totalCreakCliMs: cliCalls.reduce((s, c) => s + c.durationMs, 0),
   };
 }
 
@@ -306,7 +306,7 @@ function main() {
     ...walkFiles(path.join(home, ".codex/archived_sessions"), (n) => n.endsWith(".jsonl"), 24),
   ];
   const claudeFiles = walkFiles(
-    path.join(home, ".claude/projects/-Users-brandonpieczka-repos-bend"),
+    path.join(home, ".claude/projects/"),
     (n) => n.endsWith(".jsonl"),
     24,
   );
@@ -316,9 +316,10 @@ function main() {
     24,
   );
 
-  // Exclude the parent coordinator transcript (this conversation)
-  const parentConvId = "5079ef91-e8dc-43a0-8832-9296ea80cd90";
-  const childAgyFiles = agyFiles.filter((f) => !f.includes(parentConvId));
+  const excludeConvId = process.env.CREAK_EXCLUDE_CONV_ID ?? "";
+  const childAgyFiles = excludeConvId
+    ? agyFiles.filter((f) => !f.includes(excludeConvId))
+    : agyFiles;
 
   const results: RunTelemetry[] = [];
 
@@ -364,8 +365,8 @@ function main() {
         totalTokens: 0,
         durationSec: 0,
         turns: 0,
-        bendCliCalls: [],
-        totalBendCliMs: 0,
+        creakCliCalls: [],
+        totalCreakCliMs: 0,
       });
     }
   }

@@ -19,7 +19,7 @@ export {
   applyThemeToDocument,
   DEFAULT_BREAKPOINTS,
   DEFAULT_TYPOGRAPHY,
-  defaultBendTheme,
+  defaultCreakTheme,
   defineTheme,
   generateThemeCss,
   REQUIRED_MODE_TOKEN_KEYS,

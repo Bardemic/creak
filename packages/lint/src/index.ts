@@ -4,18 +4,18 @@ import {
   ALL_RULE_IDS,
   applySuppressions,
   RULES,
-  type BendConfig,
+  type CreakConfig,
   type CheckReport,
   type Finding,
   type RuleId,
-} from "@bend/core";
+} from "@creak/core";
 import { analyzeCssFile } from "./css-analyzer.ts";
 import { analyzeTsxFile } from "./tsx-analyzer.ts";
 
 export interface RunLintOptions {
   targets: string[];
   rootDir?: string;
-  config?: BendConfig;
+  config?: CreakConfig;
   onlyRules?: RuleId[];
   ignoreRules?: RuleId[];
   strictA11y?: boolean;
@@ -64,7 +64,7 @@ function resolveStaticRules(opts: RunLintOptions): Set<RuleId> {
 
 /**
  * Tier 3: Sub-second static TypeScript/JSX + Tailwind + CSS craft linter (zero browser).
- * Shares rule IDs, APCA math, and @bend-ignore / @bend-expect suppressions with Tiers 1 & 2.
+ * Shares rule IDs, APCA math, and @creak-ignore / @creak-expect suppressions with Tiers 1 & 2.
  */
 export function runLint(opts: RunLintOptions): CheckReport {
   const startedAt = Date.now();

@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { Finding } from "@bend/core";
-import { acquireBrowser, CdpClient } from "@bend/probe";
+import type { Finding } from "@creak/core";
+import { acquireBrowser, CdpClient } from "@creak/probe";
 import { runClippingMotionProbe } from "../../probe/src/probes/clipping-motion.ts";
 import { runCollisionClipProbe } from "../../probe/src/probes/collision-clip.ts";
 import { runContrastProbe } from "../../probe/src/probes/contrast.ts";
@@ -10,8 +10,8 @@ import { runLayoutShiftProbe } from "../../probe/src/probes/layout-shift.ts";
 import { runTextStressProbe } from "../../probe/src/probes/text-stress.ts";
 import { runTypographyWrapProbe } from "../../probe/src/probes/typography-wrap.ts";
 import { runViewportTouchProbe } from "../../probe/src/probes/viewport-touch.ts";
-import { injectBendHelpers } from "../../probe/src/source-map.ts";
-import { BEND_FN_SENTINEL, generateFuzzMatrix, shrinkFailingString, type FuzzCase } from "./matrix.ts";
+import { injectCreakHelpers } from "../../probe/src/source-map.ts";
+import { CREAK_FN_SENTINEL, generateFuzzMatrix, shrinkFailingString, type FuzzCase } from "./matrix.ts";
 import { analyzeReactComponents, type ComponentSchema } from "./prop-analyzer.ts";
 
 export interface FuzzFinding extends Finding {
@@ -75,7 +75,7 @@ export async function runFuzz(opts: RunFuzzOptions): Promise<FuzzReport> {
   }
 
   const widths = opts.widths ?? [320, 480, 768];
-  const tmpDir = path.join(os.tmpdir(), `bend-fuzz-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+  const tmpDir = path.join(os.tmpdir(), `creak-fuzz-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   mkdirSync(tmpDir, { recursive: true });
 
   // Auto-discover sibling styles.css / index.css if cssFiles not explicitly given
@@ -101,7 +101,7 @@ export async function runFuzz(opts: RunFuzzOptions): Promise<FuzzReport> {
     })
     .join("\n");
 
-  // Build dynamic mount entry that exports all target components onto window.__bendComponents
+  // Build dynamic mount entry that exports all target components onto window.__creakComponents
   const importLines = components
     .map((c, idx) =>
       c.isDefaultExport
@@ -120,7 +120,7 @@ import { createRoot } from "react-dom/client";
 ${importLines}
 
 const COMPONENTS = { ${registryEntries} };
-const FN_SENTINEL = ${JSON.stringify(BEND_FN_SENTINEL)};
+const FN_SENTINEL = ${JSON.stringify(CREAK_FN_SENTINEL)};
 
 function hydrateProps(val) {
   if (val === FN_SENTINEL) return () => {};
@@ -138,28 +138,28 @@ class ErrorBoundary extends React.Component {
   static getDerivedStateFromError(error) { return { error }; }
   render() {
     if (this.state.error) {
-      return React.createElement("div", { "data-bend-crash": "true", style: { color: "red", padding: 12 } }, String(this.state.error));
+      return React.createElement("div", { "data-creak-crash": "true", style: { color: "red", padding: 12 } }, String(this.state.error));
     }
     return this.props.children;
   }
 }
 
-const container = document.getElementById("bend-root");
+const container = document.getElementById("creak-root");
 const root = createRoot(container);
 
-window.__bendMount = async (compName, rawProps) => {
+window.__creakMount = async (compName, rawProps) => {
   const Comp = COMPONENTS[compName];
   if (!Comp) throw new Error("Unknown component: " + compName);
   const props = hydrateProps(rawProps);
   root.render(
     React.createElement(ErrorBoundary, { key: Math.random() },
-      React.createElement("div", { id: "bend-stage", style: { padding: 16, width: "100%", boxSizing: "border-box" } },
+      React.createElement("div", { id: "creak-stage", style: { padding: 16, width: "100%", boxSizing: "border-box" } },
         React.createElement(Comp, props)
       )
     )
   );
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-  const crash = document.querySelector("[data-bend-crash]");
+  const crash = document.querySelector("[data-creak-crash]");
   return crash ? { crashed: true, error: crash.textContent } : { crashed: false };
 };
 `;
@@ -168,7 +168,7 @@ window.__bendMount = async (compName, rawProps) => {
   writeFileSync(entryPath, entrySource, "utf8");
 
   const compDir = path.dirname(absFile);
-  const routerShimPath = path.join(tmpDir, "bend-router-shim.tsx");
+  const routerShimPath = path.join(tmpDir, "creak-router-shim.tsx");
   writeFileSync(
     routerShimPath,
     `import React from "react";
@@ -185,7 +185,7 @@ export default Link;
 `,
     "utf8",
   );
-  const assetShimPath = path.join(tmpDir, "bend-asset-shim.ts");
+  const assetShimPath = path.join(tmpDir, "creak-asset-shim.ts");
   writeFileSync(assetShimPath, `export default "";\n`, "utf8");
 
   const built = await Bun.build({
@@ -196,7 +196,7 @@ export default Link;
     sourcemap: "inline",
     plugins: [
       {
-        name: "bend-fuzz-shims",
+        name: "creak-fuzz-shims",
         setup(build) {
           build.onResolve({ filter: /^react(-dom(\/client)?)?(\/jsx-(dev-)?runtime)?$/ }, (args) => {
             try {
@@ -242,7 +242,7 @@ export default Link;
   </style>
 </head>
 <body>
-  <div id="bend-root"></div>
+  <div id="creak-root"></div>
   <script type="module" src="/harness.js"></script>
 </body>
 </html>`;
@@ -269,7 +269,7 @@ export default Link;
   try {
     await page.setViewport({ width: widths[0] ?? 480, height: 700 });
     await page.navigate(`http://127.0.0.1:${server.port}/`);
-    await injectBendHelpers(page);
+    await injectCreakHelpers(page);
 
     for (const comp of components) {
       const matrix = generateFuzzMatrix(comp, opts.maxCases ?? 12);
@@ -283,7 +283,7 @@ export default Link;
           await page.setViewport({ width, height: 700, mobile: isMobile, hasTouch: isMobile });
 
           const mountRes = await page.evaluate<{ crashed: boolean; error?: string }>(
-            `window.__bendMount(${JSON.stringify(comp.name)}, ${JSON.stringify(fuzzCase.props)})`,
+            `window.__creakMount(${JSON.stringify(comp.name)}, ${JSON.stringify(fuzzCase.props)})`,
           );
 
           if (mountRes.crashed) {
@@ -298,7 +298,7 @@ export default Link;
                 conditions: ["fuzz", fuzzCase.label, `${width}px`],
                 trigger: `<${comp.name} /> props=${fuzzCase.label} @ ${width}px`,
                 where: {
-                  selector: `#bend-stage`,
+                  selector: `#creak-stage`,
                   tag: "div",
                   source: { file: path.relative(process.cwd(), absFile), line: 1, component: comp.name },
                 },
@@ -396,7 +396,7 @@ export default Link;
               const minimal = await shrinkFailingString(origVal, async (cand) => {
                 const nextProps = { ...fuzzCase.props, [fuzzCase.stressedStringKey!]: cand };
                 await page.evaluate(
-                  `window.__bendMount(${JSON.stringify(comp.name)}, ${JSON.stringify(nextProps)})`,
+                  `window.__creakMount(${JSON.stringify(comp.name)}, ${JSON.stringify(nextProps)})`,
                 );
                 const recheck =
                   f.rule === "horizontal-overflow"

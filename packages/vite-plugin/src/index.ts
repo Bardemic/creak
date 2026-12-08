@@ -1,8 +1,8 @@
 import path from "node:path";
 import ts from "typescript";
-export { bendCompiler, type BendVitePlugin } from "@bend/compiler";
+export { creakCompiler, type CreakVitePlugin } from "@creak/compiler";
 
-export interface BendVitePluginOptions {
+export interface CreakVitePluginOptions {
   /** Workspace root used to compute clean relative `file:line:col` stamps. Defaults to Vite root. */
   rootDir?: string;
   /** Inject an interactive floating dev HUD pill to toggle stress copy, digit jitter, and collision outlines live. Defaults to false. */
@@ -16,12 +16,12 @@ interface TextInsertion {
 
 /**
  * Transforms TSX/JSX source in dev mode to:
- *  1. Stamp `data-bend-src="rel/path.tsx:line:col@ComponentName"` on intrinsic HTML JSX tags.
- *  2. Compile immediately preceding `{/* @bend-ignore ... *\/}` and `{/* @bend-expect ... *\/}`
- *     comments into `data-bend-ignore` / `data-bend-expect` attributes so live CDP probes and
- *     stale `@bend-expect` detection work with 100% precision on React 18 & 19.
+ *  1. Stamp `data-creak-src="rel/path.tsx:line:col@ComponentName"` on intrinsic HTML JSX tags.
+ *  2. Compile immediately preceding `{/* @creak-ignore ... *\/}` and `{/* @creak-expect ... *\/}`
+ *     comments into `data-creak-ignore` / `data-creak-expect` attributes so live CDP probes and
+ *     stale `@creak-expect` detection work with 100% precision on React 18 & 19.
  */
-export function transformJsxForBend(
+export function transformJsxForCreak(
   code: string,
   filePath: string,
   rootDir: string,
@@ -42,15 +42,15 @@ export function transformJsxForBend(
   // Map target 1-indexed line -> collected inline ignore/expect raw bodies
   const ignoreByLine = new Map<number, string[]>();
   const expectByLine = new Map<number, string[]>();
-  const directiveRe = /@bend-(ignore|expect)\b([^\n*/>]*)/g;
+  const directiveRe = /@creak-(ignore|expect)\b([^\n*/>]*)/g;
 
   for (let i = 0; i < lines.length; i++) {
     const lineText = lines[i]!;
     directiveRe.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = directiveRe.exec(lineText)) !== null) {
-      // Skip @bend-ignore-file (handled at file level by core resolver)
-      if (lineText.slice(m.index).startsWith("@bend-ignore-file")) continue;
+      // Skip @creak-ignore-file (handled at file level by core resolver)
+      if (lineText.slice(m.index).startsWith("@creak-ignore-file")) continue;
       const kind = m[1] as "ignore" | "expect";
       const body = (m[2] ?? "").replace(/\*\/\s*\}?/g, "").replace(/-->/g, "").trim();
       // Target the next non-blank, non-comment line
@@ -105,21 +105,21 @@ export function transformJsxForBend(
     const currentComp = componentStack[componentStack.length - 1];
 
     const parts: string[] = [];
-    if (!existing.has("data-bend-src")) {
+    if (!existing.has("data-creak-src")) {
       const stamp = currentComp
         ? `${relFile}:${lineNum}:${colNum}@${currentComp}`
         : `${relFile}:${lineNum}:${colNum}`;
-      parts.push(` data-bend-src="${escapeAttr(stamp)}"`);
+      parts.push(` data-creak-src="${escapeAttr(stamp)}"`);
     }
 
     const ignores = ignoreByLine.get(lineNum);
-    if (ignores && ignores.length > 0 && !existing.has("data-bend-ignore")) {
-      parts.push(` data-bend-ignore="${escapeAttr(ignores.join(", "))}"`);
+    if (ignores && ignores.length > 0 && !existing.has("data-creak-ignore")) {
+      parts.push(` data-creak-ignore="${escapeAttr(ignores.join(", "))}"`);
     }
 
     const expects = expectByLine.get(lineNum);
-    if (expects && expects.length > 0 && !existing.has("data-bend-expect")) {
-      parts.push(` data-bend-expect="${escapeAttr(expects.join(", "))}"`);
+    if (expects && expects.length > 0 && !existing.has("data-creak-expect")) {
+      parts.push(` data-creak-expect="${escapeAttr(expects.join(", "))}"`);
     }
 
     if (parts.length > 0) {
@@ -174,8 +174,8 @@ export function transformJsxForBend(
 
 const DEV_HUD_SCRIPT = `
 (() => {
-  if (window.__bendHudMounted || typeof document === "undefined") return;
-  window.__bendHudMounted = true;
+  if (window.__creakHudMounted || typeof document === "undefined") return;
+  window.__creakHudMounted = true;
 
   const origText = new Map();
   let stressed = false;
@@ -183,15 +183,15 @@ const DEV_HUD_SCRIPT = `
   let outlines = false;
 
   const host = document.createElement("div");
-  host.id = "__bend-dev-hud";
-  host.setAttribute("data-bend-ignore", "*");
+  host.id = "__creak-dev-hud";
+  host.setAttribute("data-creak-ignore", "*");
   host.style.cssText = "position:fixed;bottom:14px;right:14px;z-index:2147483646;font:600 12px/1.3 -apple-system,BlinkMacSystemFont,Inter,sans-serif;";
 
   const panel = document.createElement("div");
   panel.style.cssText = "display:flex;align-items:center;gap:6px;background:rgba(15,15,18,0.92);color:#fafafa;border:1px solid rgba(255,255,255,0.14);border-radius:999px;padding:5px 8px;box-shadow:0 10px 28px rgba(0,0,0,0.35);backdrop-filter:blur(10px);";
 
   const badge = document.createElement("span");
-  badge.textContent = "bend";
+  badge.textContent = "creak";
   badge.style.cssText = "background:linear-gradient(135deg,#f97316,#ec4899);color:#fff;padding:2px 7px;border-radius:999px;font-weight:800;letter-spacing:-0.02em;";
   panel.appendChild(badge);
 
@@ -215,7 +215,7 @@ const DEV_HUD_SCRIPT = `
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       let n;
       while ((n = w.nextNode())) {
-        if (!n.parentElement || n.parentElement.closest("#__bend-dev-hud, script, style, svg")) continue;
+        if (!n.parentElement || n.parentElement.closest("#__creak-dev-hud, script, style, svg")) continue;
         const t = (n.textContent || "").trim();
         if (t.length < 4 || t.length > 60) continue;
         if (t.includes("@") || t.split(" ").length >= 2) {
@@ -244,7 +244,7 @@ const DEV_HUD_SCRIPT = `
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let n;
     while ((n = w.nextNode())) {
-      if (!n.parentElement || n.parentElement.closest("#__bend-dev-hud, script, style")) continue;
+      if (!n.parentElement || n.parentElement.closest("#__creak-dev-hud, script, style")) continue;
       const t = (n.textContent || "").trim();
       if (t.length <= 24 && /\\d{2}/.test(t) && /[$€£%.:]/.test(t)) {
         origText.set(n, n.textContent);
@@ -263,13 +263,13 @@ const DEV_HUD_SCRIPT = `
 
   makeBtn("Clip & Collide", () => {
     outlines = !outlines;
-    document.getElementById("__bend-hud-overlay")?.remove();
+    document.getElementById("__creak-hud-overlay")?.remove();
     if (!outlines) return false;
     const ov = document.createElement("div");
-    ov.id = "__bend-hud-overlay";
+    ov.id = "__creak-hud-overlay";
     ov.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483645;";
     for (const el of document.querySelectorAll("p, span, a, button, h1, h2, h3, div")) {
-      if (el.closest("#__bend-dev-hud")) continue;
+      if (el.closest("#__creak-dev-hud")) continue;
       const cs = getComputedStyle(el);
       if ((cs.overflowX === "hidden" || cs.overflowY === "hidden") && cs.textOverflow !== "ellipsis") {
         if (el.scrollWidth > el.clientWidth + 4 || el.scrollHeight > el.clientHeight + 4) {
@@ -292,15 +292,15 @@ const DEV_HUD_SCRIPT = `
 `;
 
 /**
- * Vite plugin that instruments JSX in dev mode (`apply: "serve"`) with exact `data-bend-src`
- * locations, compiled `@bend-ignore` / `@bend-expect` attributes, and optional live Dev HUD.
+ * Vite plugin that instruments JSX in dev mode (`apply: "serve"`) with exact `data-creak-src`
+ * locations, compiled `@creak-ignore` / `@creak-expect` attributes, and optional live Dev HUD.
  * Zero production overhead.
  */
-export function bendVitePlugin(options: BendVitePluginOptions = {}) {
+export function creakVitePlugin(options: CreakVitePluginOptions = {}) {
   let resolvedRoot = options.rootDir ?? process.cwd();
 
   return {
-    name: "bend-source-stamp",
+    name: "creak-source-stamp",
     enforce: "pre" as const,
     apply: "serve" as const,
     configResolved(config: { root: string }) {
@@ -317,11 +317,11 @@ export function bendVitePlugin(options: BendVitePluginOptions = {}) {
       if (cleanId.includes("node_modules")) return null;
       if (!cleanId.endsWith(".tsx") && !cleanId.endsWith(".jsx")) return null;
 
-      const res = transformJsxForBend(code, cleanId, resolvedRoot);
+      const res = transformJsxForCreak(code, cleanId, resolvedRoot);
       if (!res.changed) return null;
       return { code: res.code, map: null };
     },
   };
 }
 
-export default bendVitePlugin;
+export default creakVitePlugin;

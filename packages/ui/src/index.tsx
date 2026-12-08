@@ -11,19 +11,19 @@ function classes(base: string, extra?: string) {
 type DivProps = ComponentPropsWithoutRef<"div">;
 
 export function Row({ className, ...props }: DivProps) {
-  return <div {...props} className={classes("bend-row", className)} />;
+  return <div {...props} className={classes("creak-row", className)} />;
 }
 
 export function Cluster({ className, ...props }: DivProps) {
-  return <div {...props} className={classes("bend-cluster", className)} />;
+  return <div {...props} className={classes("creak-cluster", className)} />;
 }
 
 export function Icon({ className, ...props }: ComponentPropsWithoutRef<"span">) {
-  return <span {...props} aria-hidden="true" className={classes("bend-icon", className)} />;
+  return <span {...props} aria-hidden="true" className={classes("creak-icon", className)} />;
 }
 
 export function FieldGrid({ className, ...props }: ComponentPropsWithoutRef<"dl">) {
-  return <dl {...props} className={classes("bend-field-grid", className)} />;
+  return <dl {...props} className={classes("creak-field-grid", className)} />;
 }
 
 export function FieldRow({ label, children, actions }: {
@@ -32,7 +32,7 @@ export function FieldRow({ label, children, actions }: {
   actions?: ReactNode;
 }) {
   return (
-    <div className="bend-field-row">
+    <div className="creak-field-row">
       <dt>{label}</dt>
       <dd>{children}</dd>
       {actions != null && <dd>{actions}</dd>}
@@ -45,7 +45,7 @@ type LinkProps = ComponentPropsWithoutRef<"a"> & { href: string };
 export const NavLink = forwardRef<HTMLAnchorElement, LinkProps>(function NavLink(
   { className, ...props }, ref,
 ) {
-  return <a {...props} ref={ref} className={classes("bend-target", className)} />;
+  return <a {...props} ref={ref} className={classes("creak-target", className)} />;
 });
 
 type ButtonProps = Omit<ComponentPropsWithoutRef<"button">, "type">;
@@ -53,7 +53,7 @@ type ButtonProps = Omit<ComponentPropsWithoutRef<"button">, "type">;
 export const ActionButton = forwardRef<HTMLButtonElement, ButtonProps>(function ActionButton(
   { className, ...props }, ref,
 ) {
-  return <button {...props} ref={ref} type="button" className={classes("bend-target", className)} />;
+  return <button {...props} ref={ref} type="button" className={classes("creak-target", className)} />;
 });
 
 type TabsProps = Omit<DivProps, "role" | "aria-label"> & { label: string };
@@ -65,7 +65,7 @@ export function ScrollTabs({ label, className, onKeyDown, ...props }: TabsProps)
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
 
     const list = event.currentTarget;
-    const tabs = [...list.querySelectorAll<HTMLButtonElement>("[data-bend-tab]:enabled")]
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>("[data-creak-tab]:enabled")]
       .filter(tab => tab.closest('[role="tablist"]') === list);
     const current = tabs.findIndex(tab => tab === event.target);
     if (current === -1) return;
@@ -85,7 +85,7 @@ export function ScrollTabs({ label, className, onKeyDown, ...props }: TabsProps)
 
   return (
     <div {...props} role="tablist" aria-label={label} aria-orientation="horizontal"
-      className={classes("bend-tabs", className)} onKeyDown={moveFocus} />
+      className={classes("creak-tabs", className)} onKeyDown={moveFocus} />
   );
 }
 
@@ -98,7 +98,7 @@ type TabProps = Omit<ButtonProps, "role" | "tabIndex" | "aria-selected" | "aria-
 export function Tab({ panelId, selected, className, ...props }: TabProps) {
   return (
     <ActionButton {...props} role="tab" aria-selected={selected} aria-controls={panelId}
-      tabIndex={selected ? 0 : -1} className={classes("bend-tab", className)} data-bend-tab="" />
+      tabIndex={selected ? 0 : -1} className={classes("creak-tab", className)} data-creak-tab="" />
   );
 }
 
@@ -112,7 +112,7 @@ export function Text({ kind, children, className, ...props }: TextProps) {
     return <Identifier {...props} className={className} value={children} />;
   }
   return (
-    <span {...props} data-bend-text={kind} className={classes("bend-text", className)}>
+    <span {...props} data-creak-text={kind} className={classes("creak-text", className)}>
       {children}
     </span>
   );
@@ -139,15 +139,15 @@ function Identifier({ value, className, ...props }: Omit<ComponentPropsWithoutRe
   }, [value]);
 
   return (
-    <span {...props} data-bend-text="identifier" className={classes("bend-identifier", className)}>
-      <span ref={text} data-bend-value="" aria-hidden={clipped || undefined}>{value}</span>
+    <span {...props} data-creak-text="identifier" className={classes("creak-identifier", className)}>
+      <span ref={text} data-creak-value="" aria-hidden={clipped || undefined}>{value}</span>
       {clipped && (
         <>
-          <ActionButton className="bend-identifier-toggle" aria-controls={id}
+          <ActionButton className="creak-identifier-toggle" aria-controls={id}
             ref={button => { button?.setAttribute("popovertarget", id); }}>
             {value}
           </ActionButton>
-          <span id={id} className="bend-identifier-full" tabIndex={0}
+          <span id={id} className="creak-identifier-full" tabIndex={0}
             ref={panel => {
               if (panel) {
                 panel.popover = "auto";
@@ -185,7 +185,7 @@ export function Dialog({ open, label, onOpenChange, children }: DialogProps) {
   }, [open]);
 
   return (
-    <dialog ref={dialogRef} className="bend-dialog" aria-label={label}
+    <dialog ref={dialogRef} className="creak-dialog" aria-label={label}
       onCancel={event => {
         event.preventDefault();
         onOpenChange(false);
@@ -198,7 +198,7 @@ export function Dialog({ open, label, onOpenChange, children }: DialogProps) {
         if (onBackdrop.current && event.target === event.currentTarget) onOpenChange(false);
         onBackdrop.current = false;
       }}>
-      <div className="bend-dialog-content">{children}</div>
+      <div className="creak-dialog-content">{children}</div>
     </dialog>
   );
 }

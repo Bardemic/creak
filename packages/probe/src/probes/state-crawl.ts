@@ -1,6 +1,6 @@
-import type { Finding } from "@bend/core";
+import type { Finding } from "@creak/core";
 import type { PageSession } from "../cdp.ts";
-import { injectBendHelpers } from "../source-map.ts";
+import { injectCreakHelpers } from "../source-map.ts";
 import { runClippingMotionProbe } from "./clipping-motion.ts";
 import { runCollisionClipProbe } from "./collision-clip.ts";
 import { runDialogFocusIndicatorCheck, runRestContrastQuickProbe } from "./contrast.ts";
@@ -218,7 +218,7 @@ export async function runStateCrawlProbe(
   const crawlDialogsInCurrentView = async (maxForView: number, viewKey = "initial"): Promise<void> => {
     if (totalDialogsOpened >= 10) return;
     const dialogTriggers = await page.evaluate<Array<{ selector: string; label: string; isRow?: boolean; inAside?: boolean }>>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const btns = Array.from(document.querySelectorAll('button'));
       const declaredOut = [];
       const primaryOut = [];
@@ -313,7 +313,7 @@ export async function runStateCrawlProbe(
           const active = document.querySelector(
             'nav button[aria-current="page"], nav button.active, nav [role="tab"][aria-selected="true"], aside button[aria-current="page"], aside button.active, [role="tab"][aria-selected="true"], [role="tab"][data-state="active"]'
           );
-          if (!active || !window.__bend.isVisible(active)) return null;
+          if (!active || !window.__creak.isVisible(active)) return null;
           const txt = (active.innerText || "").replace(/\\s+/g, " ").trim();
           const aria = (active.getAttribute("aria-label") || active.getAttribute("title") || "").replace(/\\s+/g, " ").trim();
           return txt || aria || null;
@@ -331,7 +331,7 @@ export async function runStateCrawlProbe(
       try {
         const coords = await page.evaluate<{ cx: number; cy: number } | null>(`(() => {
           const el = document.querySelector(${JSON.stringify(trig.selector)});
-          if (!el || !window.__bend.isVisible(el)) return null;
+          if (!el || !window.__creak.isVisible(el)) return null;
           let r = el.getBoundingClientRect();
           if (r.top < 0 || r.bottom > window.innerHeight) {
             el.scrollIntoView({ block: "center", inline: "nearest" });
@@ -358,7 +358,7 @@ export async function runStateCrawlProbe(
 
         hasDialog = await page.evaluate<boolean>(`(() => {
           const dialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], aside[class*="inspector"], [class*="drawer-backdrop"] > *, [class*="modal-backdrop"] > *, form.modal, div.modal'));
-          return dialogs.some(d => window.__bend.isVisible(d));
+          return dialogs.some(d => window.__creak.isVisible(d));
         })()`);
 
         if (hasDialog) {
@@ -375,7 +375,7 @@ export async function runStateCrawlProbe(
           await page.waitFrames(1).catch(() => {});
           // Fallback close for modals/drawers that do not bind an Escape key listener
           const closeCoords = await page.evaluate<{ cx: number; cy: number } | null>(`(() => {
-            const dialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], aside[class*="inspector"], [class*="drawer-backdrop"] > *, [class*="modal-backdrop"] > *, form.modal, div.modal')).filter(d => window.__bend.isVisible(d));
+            const dialogs = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"], aside[class*="inspector"], [class*="drawer-backdrop"] > *, [class*="modal-backdrop"] > *, form.modal, div.modal')).filter(d => window.__creak.isVisible(d));
             if (dialogs.length === 0) return null;
             const getStackRank = (el) => {
               const isTopLayer = (() => { try { return el.matches("dialog:modal"); } catch { return false; } })();
@@ -401,7 +401,7 @@ export async function runStateCrawlProbe(
             const closeBtn =
               btns.find(b => /close|cancel|dismiss/i.test((b.getAttribute("aria-label") || "") + " " + (b.innerText || ""))) ||
               btns.find(b => (b.innerText || "").trim() === "" && b.querySelector("svg"));
-            if (!closeBtn || !window.__bend.isVisible(closeBtn)) return null;
+            if (!closeBtn || !window.__creak.isVisible(closeBtn)) return null;
             const r = closeBtn.getBoundingClientRect();
             return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
           })()`).catch(() => null);
@@ -417,7 +417,7 @@ export async function runStateCrawlProbe(
               const target = ${JSON.stringify(prevActiveNav)};
               const cands = Array.from(document.querySelectorAll('nav button, aside button, [role="tab"]'));
               for (const el of cands) {
-                if (!window.__bend.isVisible(el)) continue;
+                if (!window.__creak.isVisible(el)) continue;
                 const txt = (el.innerText || "").replace(/\\s+/g, " ").trim();
                 const aria = (el.getAttribute("aria-label") || el.getAttribute("title") || "").replace(/\\s+/g, " ").trim();
                 if ((txt || aria) === target) {
@@ -451,7 +451,7 @@ export async function runStateCrawlProbe(
   //    On mobile, if nav links are inside a closed drawer, open the drawer menu toggle first!
   const discoverNavTargets = async () =>
     page.evaluate<Array<{ selector: string; label: string; cx: number; cy: number }>>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const candidates = Array.from(document.querySelectorAll('[role="tab"], nav button, aside button, nav a[href], aside a[href]'));
       const out = [];
       const seenLabels = new Set();
@@ -514,7 +514,7 @@ export async function runStateCrawlProbe(
 
   if (navTargets.length === 0) {
     mobileMenuToggle = await page.evaluate<{ cx: number; cy: number } | null>(`(() => {
-      const B = window.__bend;
+      const B = window.__creak;
       const hasHiddenNav = Boolean(document.querySelector("nav, aside"));
       if (!hasHiddenNav) return null;
       const btns = Array.from(document.querySelectorAll('header button, button[aria-expanded="false"], button[aria-label]'));
@@ -573,22 +573,22 @@ export async function runStateCrawlProbe(
       await page.dispatchMouseClick(tab.cx, tab.cy);
       await page.waitFrames(2);
       // If clicking a traditional <a href="/secondary"> triggered a full document navigation,
-      // wait for the new document to finish loading and re-inject window.__bend helpers!
+      // wait for the new document to finish loading and re-inject window.__creak helpers!
       let needsHelperReinject = false;
       for (let w = 0; w < 12; w++) {
         const ready = await page
-          .evaluate<{ complete: boolean; hasBend: boolean; hasBody: boolean }>(
-            `({ complete: document.readyState === "complete", hasBend: Boolean(window.__bend), hasBody: Boolean(document.body && document.body.children.length > 0) })`,
+          .evaluate<{ complete: boolean; hasCreak: boolean; hasBody: boolean }>(
+            `({ complete: document.readyState === "complete", hasCreak: Boolean(window.__creak), hasBody: Boolean(document.body && document.body.children.length > 0) })`,
           )
           .catch(() => null);
         if (ready && ready.complete && ready.hasBody) {
-          needsHelperReinject = !ready.hasBend;
+          needsHelperReinject = !ready.hasCreak;
           break;
         }
         await new Promise((r) => setTimeout(r, 100));
       }
       if (needsHelperReinject) {
-        await injectBendHelpers(page);
+        await injectCreakHelpers(page);
       }
       const afterHref = await page.evaluate<string>(`window.location.href`).catch(() => beforeHref);
       await page.evaluate(`(() => {
@@ -612,7 +612,7 @@ export async function runStateCrawlProbe(
       // If full-document navigation occurred and more nav targets remain, restore the starting document
       if (needsHelperReinject && beforeHref && afterHref !== beforeHref && i + 1 < navTargets.length) {
         await page.navigate(beforeHref);
-        await injectBendHelpers(page);
+        await injectCreakHelpers(page);
         await page.waitFrames(2);
       }
     } catch {

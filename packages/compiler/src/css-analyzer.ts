@@ -159,6 +159,12 @@ export function hiddenBox(p: Map<string, string>) {
 }
 
 function resolveColor(value: string, tokens: Map<string, string>, seen = new Set<string>()): number[] | null {
+  const rgba = resolveColorRgba(value, tokens, seen)
+  if (rgba && rgba[3] === 1) return rgba.slice(0, 3)
+  return null
+}
+
+function resolveColorRgba(value: string, tokens: Map<string, string>, seen = new Set<string>()): [number, number, number, number] | null {
   const v = value.trim()
   if (/^(?:transparent|inherit|initial|unset|currentcolor|none)$/i.test(v)) return null
   if (/gradient\(|url\(/i.test(v)) return null
@@ -167,11 +173,43 @@ function resolveColor(value: string, tokens: Map<string, string>, seen = new Set
     const tokenName = match[1]!
     if (seen.has(tokenName)) return null
     const next = tokens.get(tokenName) ?? match[2]
-    return next ? resolveColor(next, tokens, new Set(seen).add(tokenName)) : null
+    return next ? resolveColorRgba(next, tokens, new Set(seen).add(tokenName)) : null
   }
   const parsed = colors.get.rgb(v)
-  if (parsed && parsed[3] === 1) return parsed.slice(0, 3)
+  if (parsed && parsed[3] !== undefined && parsed[3] > 0) {
+    return [parsed[0]!, parsed[1]!, parsed[2]!, parsed[3]]
+  }
   return null
+}
+
+function compositeOver(fg: [number, number, number, number], bg: number[]): number[] {
+  const a = fg[3]
+  if (a >= 1) return fg.slice(0, 3)
+  return [
+    Math.round(fg[0] * a + bg[0]! * (1 - a)),
+    Math.round(fg[1] * a + bg[1]! * (1 - a)),
+    Math.round(fg[2] * a + bg[2]! * (1 - a)),
+  ]
+}
+
+function resolveNestedSelectors(rule: Rule): string[] {
+  const chain: string[][] = [rule.selectors]
+  for (let p = rule.parent; p && p.type !== 'root'; p = p.parent) {
+    if (p.type === 'rule') chain.unshift((p as Rule).selectors)
+  }
+  if (chain.length === 1) return rule.selectors
+  let acc = chain[0]!
+  for (let i = 1; i < chain.length; i++) {
+    const next: string[] = []
+    for (const parentSel of acc) {
+      for (const childSel of chain[i]!) {
+        const trimmed = childSel.trim()
+        next.push(trimmed.includes('&') ? trimmed.replace(/&/g, parentSel.trim()) : `${parentSel.trim()} ${trimmed}`)
+      }
+    }
+    acc = next
+  }
+  return acc
 }
 
 function isUnresolvableBgValue(value: string): boolean {
@@ -414,6 +452,10 @@ export function analyzeCSS(
         if (parent.type === 'atrule') scope.unshift(parent.name + ' ' + parent.params)
       }
       for (const d of rule.nodes) if (d.type === 'decl') props.set(d.prop, d.value)
+      const resolvedSelectors = resolveNestedSelectors(rule)
+      if (resolvedSelectors !== rule.selectors) {
+        rule.selectors = resolvedSelectors
+      }
       entries.push({ file, rule, props, scope })
       for (const selector of rule.selectors) {
         const name = /^\.([\w-]+)$/.exec(selector)?.[1]
@@ -886,9 +928,10 @@ export function analyzeCSS(
         ...(themeTokens.get(name) ?? []),
         ...[...effectiveProps].filter(([k]) => k.startsWith('--')),
       ])
-      const a = resolveColor(effectiveFg, tokens),
-        b = resolveColor(effectiveBg, tokens)
-      if (!a || !b) continue
+      const b = resolveColor(effectiveBg, tokens)
+      const aRgba = resolveColorRgba(effectiveFg, tokens)
+      if (!aRgba || !b) continue
+      const a = compositeOver(aRgba, b)
       const size = /^(\d+(?:\.\d+)?)px$/.exec(effectiveProps.get('font-size') ?? '')
       const bold = /^(bold|[7-9]00)$/.test(effectiveProps.get('font-weight') ?? '')
       const aaMinimum = iconOnly ? 3 : size && size[1] && +size[1] >= (bold ? 56 / 3 : 24) ? 3 : 4.5
@@ -975,6 +1018,60 @@ export function analyzeCSS(
         !e.rule.selectors.every((s) => /:hover|:active|:focus|::/i.test(s)),
     )
 
+    const selectorSpecificityScore = (sel: string): number => {
+      const clean = sel.trim()
+      const ids = (clean.match(/#[A-Za-z0-9_-]+/g) ?? []).length
+      const classes = (clean.match(/\.[A-Za-z0-9_-]+|\[[^\]]+\]/g) ?? []).length
+      const tags = (clean.match(/(?:^|[\s>+~])([a-zA-Z][a-zA-Z0-9-]*)/g) ?? []).length
+      return ids * 10000 + classes * 100 + tags
+    }
+
+    // Collect all static `color` rules so we don't attribute a lower-specificity rule's color
+    // to an element whose color is overridden by a more specific descendant rule (e.g. `.snippet .muted`).
+    const colorRules: {
+      order: number
+      file: string
+      theme: string | undefined
+      baseSel: string
+      specificity: number
+    }[] = []
+    entries.forEach((entry, order) => {
+      if (entry.scope.some((s) => s.startsWith('media ') && !s.includes('prefers-color-scheme'))) return
+      if (!entry.props.has('color')) return
+      const et = cssTheme(entry)
+      for (const s of entry.rule.selectors) {
+        const base = et ? stripThemePrefix(s).base : s.trim()
+        if (/:(?:disabled|hover|active|focus)|::/.test(base)) continue
+        colorRules.push({
+          order,
+          file: entry.file,
+          theme: et,
+          baseSel: base,
+          specificity: selectorSpecificityScore(base),
+        })
+      }
+    })
+
+    const isColorOverriddenOnElement = (
+      el: ElementFact,
+      tName: string,
+      currentOrder: number,
+      currentTheme: string | undefined,
+      currentSpec: number,
+    ): boolean => {
+      for (const cr of colorRules) {
+        if (cr.order === currentOrder) continue
+        if (cr.theme && cr.theme !== tName) continue
+        const winsCascade =
+          (cr.theme === tName && !currentTheme) ||
+          cr.specificity > currentSpec ||
+          (cr.specificity === currentSpec && cr.order > currentOrder)
+        if (!winsCascade) continue
+        if (selectorMatchesAncestry(cr.baseSel, cr.file, el.ancestry)) return true
+      }
+      return false
+    }
+
     const resolveElementBg = (
       el: ElementFact,
       tName: string,
@@ -1013,7 +1110,8 @@ export function analyzeCSS(
     }
 
     const seenInherited = new Set<string>()
-    for (const e of entries) {
+    for (let entryOrder = 0; entryOrder < entries.length; entryOrder++) {
+      const e = entries[entryOrder]!
       if (e.scope.some((s) => s.startsWith('media ') && !s.includes('prefers-color-scheme'))) continue
       const fg = e.props.get('color')
       const bg = e.props.get('background-color') ?? e.props.get('background')
@@ -1067,10 +1165,12 @@ export function analyzeCSS(
           const fgRgb = resolveColor(effectiveFg, tokens)
           if (!fgRgb) continue
 
-          // Evaluate against the first matched element's resolved ancestor background (skip if any instance is unresolvable)
+          // Evaluate against matched elements where this rule actually wins the CSS `color` cascade
+          const currentSpec = selectorSpecificityScore(baseSel)
           let chosenBg: { rgb: number[]; raw: string; fromCanvas: boolean } | null = null
           let hadUnresolvable = false
           for (const el of matchedEls) {
+            if (isColorOverriddenOnElement(el, tName, entryOrder, explicit, currentSpec)) continue
             const bgRes = resolveElementBg(el, tName, tokens)
             if (bgRes === 'unresolvable') {
               hadUnresolvable = true
