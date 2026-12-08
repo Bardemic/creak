@@ -30,6 +30,7 @@ export interface StateCrawlOptions {
   checkMobileInputZoom: boolean;
   checkHitTarget?: boolean;
   checkControlInsetAlignment?: boolean;
+  checkIconTextAlignment?: boolean;
   checkRowColumnAlignment?: boolean;
   checkSiblingControls?: boolean;
   checkTruncatedTooltip?: boolean;
@@ -142,6 +143,7 @@ export async function runStateCrawlProbe(
     }
     if (
       opts.checkControlInsetAlignment ||
+      opts.checkIconTextAlignment ||
       opts.checkTruncatedTooltip ||
       opts.checkSiblingControls ||
       (!isDialog && opts.checkRowColumnAlignment)
@@ -150,7 +152,7 @@ export async function runStateCrawlProbe(
         ...(await runVisualRhythmProbe(page, {
           viewportName: opts.viewportName,
           checkRowColumnAlignment: !isDialog && Boolean(opts.checkRowColumnAlignment),
-          checkIconTextAlignment: false,
+          checkIconTextAlignment: !isDialog && Boolean(opts.checkIconTextAlignment),
           checkControlInsetAlignment: Boolean(opts.checkControlInsetAlignment),
           checkSiblingControls: Boolean(opts.checkSiblingControls),
           checkRaggedCards: false,

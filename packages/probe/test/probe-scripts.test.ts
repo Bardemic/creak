@@ -2045,4 +2045,78 @@ describe("probe injected JS script syntax", () => {
       rmSync(outDir, { recursive: true, force: true });
     }
   }, 20_000);
+
+  test("catches misaligned unicode caret, stretched grid td, zero-gap styled words, off-center symbol button, and overlapping/transparent pinned nav while passing clean fixes", async () => {
+    const bad = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      body { margin: 0; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; color: #192229; }
+      .topbar { height: 59px; position: sticky; top: 0; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; padding: 0 16px; z-index: 4; }
+      .subnav { position: fixed; top: 53px; left: 0; right: 0; height: 48px; display: flex; gap: 12px; align-items: center; padding: 0 16px; }
+      main { padding: 130px 20px 600px; }
+      .range-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; }
+      .more-btn { width: 25px; height: 25px; border: 0; background: #f3f4f6; color: #374151; font-size: 17px; letter-spacing: 1px; border-radius: 4px; padding: 1px 6px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+      tbody td { height: 59px; border-top: 1px solid #e5e7eb; }
+      tbody td:first-child { display: grid; gap: 3px; }
+      tbody td b { font-size: 11px; font-weight: 600; }
+      tbody td small { font-size: 9px; color: #52525b; }
+      .glued b { font-size: 12px; font-weight: 700; color: #111827; }
+      .glued small { font-size: 10px; color: #6b7280; }
+    </style>
+    <header class="topbar"><button type="button">Acme</button></header>
+    <nav class="subnav"><button type="button">Queues</button><button type="button">Settings</button></nav>
+    <main>
+      <button type="button" class="range-btn"><span>Last 24 hours</span><span>⌄</span></button>
+      <button type="button" class="more-btn" aria-label="More">···</button>
+      <div class="glued"><b>send-welcome-email</b><small>job_8f31a2</small></div>
+      <table><tbody><tr><td><b>Daily digest email</b><small>Recurring job</small></td><td>0 9 * * *</td></tr></tbody></table>
+    </main>`;
+
+    const good = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+      body { margin: 0; font: 13px -apple-system, BlinkMacSystemFont, sans-serif; background: #fff; color: #192229; }
+      .topbar { height: 54px; position: sticky; top: 0; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; padding: 0 16px; z-index: 5; }
+      .subnav { position: fixed; top: 54px; left: 0; right: 0; height: 48px; background: #fff; border-bottom: 1px solid #e5e7eb; display: flex; gap: 12px; align-items: center; padding: 0 16px; z-index: 4; }
+      main { padding: 80px 20px 600px; }
+      .range-btn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; }
+      .more-btn { width: 28px; height: 28px; border: 0; background: #f3f4f6; color: #374151; display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 4px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+      tbody td { height: 59px; border-top: 1px solid #e5e7eb; vertical-align: middle; }
+      .cell-stack { display: grid; gap: 3px; align-content: center; }
+      .cell-stack b { font-size: 11px; font-weight: 600; }
+      .cell-stack small { font-size: 9px; color: #52525b; }
+      .stacked { display: grid; gap: 2px; }
+      .stacked b { font-size: 12px; font-weight: 700; color: #111827; }
+      .stacked small { font-size: 10px; color: #6b7280; }
+    </style>
+    <header class="topbar"><button type="button">Acme</button></header>
+    <nav class="subnav"><button type="button">Queues</button><button type="button">Settings</button></nav>
+    <main>
+      <button type="button" class="range-btn"><span>Last 24 hours</span><svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      <button type="button" class="more-btn" aria-label="More"><svg width="14" height="14" viewBox="0 0 14 14"><circle cx="3" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="11" cy="7" r="1.2" fill="currentColor"/></svg></button>
+      <div class="stacked"><b>send-welcome-email</b><small>job_8f31a2</small></div>
+      <table><tbody><tr><td><div class="cell-stack"><b>Daily digest email</b><small>Recurring job</small></div></td><td>0 9 * * *</td></tr></tbody></table>
+    </main>`;
+
+    const rules = ["icon-text-misalignment", "control-inset-alignment", "row-column-misalignment", "text-collision", "container-overflow"] as const;
+    const rBad = await runCheck({
+      url: "data:text/html;charset=utf-8," + encodeURIComponent(bad),
+      config: { viewports: [{ name: "desktop", width: 1024, height: 600 }], colorSchemes: ["light"] },
+      onlyRules: [...rules],
+      crawlStates: false,
+      useDaemon: false,
+    });
+    expect(rBad.findings.some((f) => f.rule === "icon-text-misalignment")).toBe(true);
+    expect(rBad.findings.some((f) => f.rule === "control-inset-alignment")).toBe(true);
+    expect(rBad.findings.some((f) => f.rule === "row-column-misalignment")).toBe(true);
+    expect(rBad.findings.some((f) => f.rule === "text-collision")).toBe(true);
+    expect(rBad.findings.some((f) => f.rule === "container-overflow")).toBe(true);
+
+    const rGood = await runCheck({
+      url: "data:text/html;charset=utf-8," + encodeURIComponent(good),
+      config: { viewports: [{ name: "desktop", width: 1024, height: 600 }], colorSchemes: ["light"] },
+      onlyRules: [...rules],
+      crawlStates: false,
+      useDaemon: false,
+    });
+    expect(rGood.findings).toEqual([]);
+  }, 20_000);
 });

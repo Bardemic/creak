@@ -352,6 +352,7 @@ export async function runCheck(opts: RunCheckOptions): Promise<CheckReport> {
             checkMobileInputZoom: false,
             checkHitTarget: enabled.has("hit-target"),
             checkControlInsetAlignment: enabled.has("control-inset-alignment"),
+            checkIconTextAlignment: enabled.has("icon-text-misalignment"),
             checkRowColumnAlignment: enabled.has("row-column-misalignment"),
             checkSiblingControls: enabled.has("inconsistent-sibling-controls"),
             checkTruncatedTooltip: enabled.has("truncated-without-tooltip"),
@@ -680,7 +681,9 @@ export async function runCheck(opts: RunCheckOptions): Promise<CheckReport> {
         );
         const locKey = hasRealSource
           ? sourceOrSelectorKey(f.where.source, f.where.selector)
-          : `${f.where.selector}|${(f.where.text ?? "").replace(/\s+/g, " ").trim().slice(0, 32)}`;
+          : f.conditions.includes("sticky")
+            ? f.where.selector
+            : `${f.where.selector}|${(f.where.text ?? "").replace(/\s+/g, " ").trim().slice(0, 32)}`;
         const dedupeKey = `${f.rule}|${locKey}|${f.conditions.filter((c) => c !== "desktop" && c !== "laptop" && c !== "half-screen" && c !== "mobile" && c !== "dialog" && !c.startsWith("view:")).join(",")}${extraKey}`;
         const existing = deduped.get(dedupeKey);
         if (existing) {

@@ -341,10 +341,10 @@ export async function annotateFindings(
 
   const pickViewport = (f: Finding): ViewportSpec => {
     const trig = `${f.trigger} ${f.symptom}`;
-    if (/@\s*laptop\b|\b1024px\b/i.test(trig)) return laptopVp;
-    if (/@\s*half-screen\b|\b768px\b/i.test(trig)) return halfVp;
-    if (/@\s*mobile\b|\b375px\b|\b320px\b/i.test(trig)) return mobileVp;
-    if (/@\s*desktop\b|\b1280px\b/i.test(trig)) return desktopVp;
+    if (/(?:@\s*|\b)laptop\b|\b1024(?:px|x)/i.test(trig)) return laptopVp;
+    if (/(?:@\s*|\b)half-screen\b|\b768(?:px|x)/i.test(trig)) return halfVp;
+    if (/(?:@\s*|\b)mobile\b|\b375(?:px|x)|\b320(?:px|x)/i.test(trig)) return mobileVp;
+    if (/(?:@\s*|\b)desktop\b|\b1280(?:px|x)/i.test(trig)) return desktopVp;
     if (f.conditions.includes("mobile")) return mobileVp;
     if (f.conditions.includes("half-screen")) return halfVp;
     if (f.conditions.includes("laptop")) return laptopVp;
@@ -419,6 +419,7 @@ export async function annotateFindings(
       const isDocOverflow =
         f.rule === "horizontal-overflow" || /^(?:html|body|:root)$/i.test(f.where.selector.trim());
 
+      const isScrolledFinding = f.conditions.includes("scroll") || f.conditions.includes("sticky");
       const elementFound = isDocOverflow
         ? true
         : await page
@@ -426,7 +427,12 @@ export async function annotateFindings(
               try {
                 const el = document.querySelector(${JSON.stringify(f.where.selector)});
                 if (!el) return false;
-                el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+                if (${JSON.stringify(isScrolledFinding)}) {
+                  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+                  window.scrollTo(0, Math.min(180, maxScroll));
+                } else {
+                  el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+                }
                 return true;
               } catch { return false; }
             })()`)
@@ -436,7 +442,7 @@ export async function annotateFindings(
 
       let forcedNodeId: number | null = null;
       const pseudoStates: string[] = [];
-      if (f.conditions.includes("hover")) pseudoStates.push("hover");
+      if (f.conditions.includes("hover") || f.rule === "control-inset-alignment") pseudoStates.push("hover");
       if (f.conditions.includes("focus-visible") || f.rule === "clipped-focus" || f.rule === "missing-focus-indicator") {
         pseudoStates.push("focus", "focus-visible");
       } else if (f.conditions.includes("focus")) {

@@ -38,7 +38,7 @@ export async function runVisualRhythmProbe(
     return [];
   }
 
-  return page.evaluate<Finding[]>(`(() => {
+  const results = await page.evaluate<Finding[]>(`(() => {
     const B = window.__creak;
     const out = [];
     const seen = new Set();
@@ -209,6 +209,74 @@ export async function runVisualRhythmProbe(
               },
             });
           }
+        }
+      }
+
+      // 1b. Stretched display:grid table cells (e.g. td { display: grid; height: 59px } missing align-content: center)
+      //     Pins first text line flush to the top border and stretches a wide empty void between stacked title & subtitle!
+      const gridCells = Array.from(document.querySelectorAll("tbody td"));
+      const seenGridTables = new Set();
+      for (const td of gridCells) {
+        if (!B.isVisible(td)) continue;
+        const cs = getComputedStyle(td);
+        if (cs.display !== "grid" && cs.display !== "inline-grid") continue;
+        if (cs.alignContent !== "normal" && cs.alignContent !== "stretch") continue;
+        const tdRect = td.getBoundingClientRect();
+        if (tdRect.height < 44) continue;
+        const kids = Array.from(td.children).filter(c => B.isVisible(c) && (c.innerText || "").trim().length >= 2);
+        if (kids.length < 2 || kids.length > 3) continue;
+
+        const r0 = (() => {
+          const rg = document.createRange();
+          rg.selectNodeContents(kids[0]);
+          const rs = Array.from(rg.getClientRects()).filter(x => x.width >= 3 && x.height >= 5);
+          return rs.length > 0 ? rs[0] : kids[0].getBoundingClientRect();
+        })();
+        const r1 = (() => {
+          const rg = document.createRange();
+          rg.selectNodeContents(kids[1]);
+          const rs = Array.from(rg.getClientRects()).filter(x => x.width >= 3 && x.height >= 5);
+          return rs.length > 0 ? rs[0] : kids[1].getBoundingClientRect();
+        })();
+
+        // Must be vertically stacked in the same column
+        if (Math.abs(r0.left - r1.left) > 16 || r1.top < r0.bottom - 1) continue;
+        const topInset = r0.top - tdRect.top;
+        const visualGap = r1.top - r0.bottom;
+        const declaredGap = parseFloat(cs.rowGap) || 0;
+        const stretchedTrack = kids[0].getBoundingClientRect().height >= r0.height * 1.6;
+
+        if (stretchedTrack && (topInset <= 3 || visualGap >= Math.max(14, declaredGap + 10))) {
+          const tbl = td.closest("table") || td.parentElement;
+          const tblKey = (tbl ? B.getElementRef(tbl).selector : B.getElementRef(td).selector) + ":" + vpName;
+          if (seenGridTables.has(tblKey)) continue;
+          seenGridTables.add(tblKey);
+          const ref = B.getElementRef(td);
+          const hash = B.stableHash("grid-td-stretch:" + tblKey);
+          out.push({
+            id: "row-column-misalignment:grid-td@" + vpName + ":" + hash,
+            rule: "row-column-misalignment",
+            severity: "warn",
+            confidence: "measured",
+            conditions: ["alignment", "table", vpName],
+            trigger: vpLabel,
+            where: ref,
+            instances: tbl ? tbl.querySelectorAll("tbody tr").length : 1,
+            symptom: "Table cell <td> uses display: grid on a " + Math.round(tdRect.height) + "px row without align-content: center (top line sits " + Math.round(topInset) + "px from top edge with a " + Math.round(visualGap) + "px gap to subtitle).",
+            cause: "Applying display: grid directly to a fixed-height <td> defaults to align-content: stretch, splitting the cell into tall tracks instead of centering the stacked text.",
+            evidence: {
+              cellHeightPx: Math.round(tdRect.height),
+              topInsetPx: Math.round(topInset),
+              visualGapPx: Math.round(visualGap),
+              declaredRowGapPx: Math.round(declaredGap),
+              alignContent: cs.alignContent,
+              viewport: vpLabel,
+            },
+            fix: {
+              verified: false,
+              hint: "Add align-content: center to the display: grid <td>, or keep <td> as table-cell and wrap its children in an inner <div style='display:grid;gap:3px'>.",
+            },
+          });
         }
       }
     }
@@ -833,4 +901,288 @@ export async function runVisualRhythmProbe(
 
     return out;
   })()`);
+
+  // ------------------------------------------------------------------
+  // 8. Painted-ink optical glyph alignment (2x CDP clip measurement):
+  //    (a) icon-text-misalignment: inline Unicode caret/symbol (e.g. ⌄, ▾) sitting off-center vertically from adjacent label
+  //    (b) control-inset-alignment: compact symbol-only button (e.g. ···, ×) whose painted ink is optically off-center inside its box
+  // ------------------------------------------------------------------
+  if (opts.checkIconTextAlignment || opts.checkControlInsetAlignment) {
+    const domFindings = await page.evaluate<{
+      caretCandidates: Array<{
+        selector: string;
+        ref: Finding["where"];
+        btnRect: { left: number; top: number; width: number; height: number };
+        labelRect: { left: number; right: number; top: number; bottom: number };
+        symRect: { left: number; right: number; top: number; bottom: number };
+        labelText: string;
+        symText: string;
+      }>;
+      iconBtnCandidates: Array<{
+        selector: string;
+        ref: Finding["where"];
+        classKey: string;
+        btnRect: { left: number; top: number; width: number; height: number };
+        symText: string;
+        pad: string;
+      }>;
+    }>(`(() => {
+      const B = window.__creak;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const symbolRe = /^[⌄▾▿▼▸▹›‹«»^∨∧＋+\\-−×✕→←↑↓↗↘⋯···…⋮☰⚙▢]+$/;
+      const caretCandidates = [];
+      const iconBtnCandidates = [];
+      const seenCaretKey = new Set();
+      const seenIconKey = new Set();
+
+      const controls = Array.from(document.querySelectorAll('button, a[href], [role="button"], [role="tab"]'));
+      for (const el of controls) {
+        if (!B.isVisible(el)) continue;
+        const br = el.getBoundingClientRect();
+        if (br.width < 18 || br.height < 18 || br.top < 0 || br.left < 0 || br.bottom > vh || br.right > vw) continue;
+
+        const fullTxt = (el.innerText || "").replace(/\\s+/g, " ").trim();
+
+        // (a) Button with text label + short Unicode caret/symbol child on the same row
+        if (${JSON.stringify(Boolean(opts.checkIconTextAlignment))} && caretCandidates.length < 10 && br.width >= 48 && br.width <= 340 && br.height <= 56) {
+          const kids = Array.from(el.children).filter(c => B.isVisible(c));
+          if (kids.length >= 2 && kids.length <= 5) {
+            const symEl = kids.find(c => {
+              const t = (c.innerText || "").trim();
+              return t.length >= 1 && t.length <= 2 && symbolRe.test(t);
+            });
+            const labelEl = kids.find(c => {
+              if (c === symEl) return false;
+              const t = (c.innerText || "").replace(/\\s+/g, " ").trim();
+              return t.length >= 3 && /[A-Za-z0-9]/.test(t);
+            });
+            if (symEl && labelEl) {
+              const sr = symEl.getBoundingClientRect();
+              const lr = labelEl.getBoundingClientRect();
+              const sameRow = Math.min(sr.bottom, lr.bottom) - Math.max(sr.top, lr.top) > 0;
+              if (sameRow && sr.width >= 3 && sr.width <= 26 && lr.width >= 16) {
+                const ref = B.getElementRef(el);
+                const k = (ref.source ? ref.source.file + ":" + ref.source.line : el.className || ref.selector) + ":" + (symEl.innerText || "").trim();
+                if (!seenCaretKey.has(k)) {
+                  seenCaretKey.add(k);
+                  caretCandidates.push({
+                    selector: ref.selector,
+                    ref,
+                    btnRect: { left: br.left, top: br.top, width: br.width, height: br.height },
+                    labelRect: { left: lr.left, right: lr.right, top: lr.top, bottom: lr.bottom },
+                    symRect: { left: sr.left, right: sr.right, top: sr.top, bottom: sr.bottom },
+                    labelText: (labelEl.innerText || "").replace(/\\s+/g, " ").trim().slice(0, 30),
+                    symText: (symEl.innerText || "").trim(),
+                  });
+                }
+              }
+            }
+          }
+        }
+
+        // (b) Compact symbol-only icon button (e.g. 25x25px "···", "×", "+")
+        if (
+          ${JSON.stringify(Boolean(opts.checkControlInsetAlignment))} &&
+          iconBtnCandidates.length < 10 &&
+          br.width <= 46 &&
+          br.height <= 46 &&
+          Math.max(br.width, br.height) / Math.min(br.width, br.height) <= 1.4 &&
+          !el.querySelector("svg, img") &&
+          fullTxt.length >= 1 &&
+          fullTxt.length <= 3 &&
+          symbolRe.test(fullTxt)
+        ) {
+          const ref = B.getElementRef(el);
+          const cs = getComputedStyle(el);
+          const classKey = (ref.source ? ref.source.file + ":" + ref.source.line : (typeof el.className === "string" ? el.className : "") || ref.selector) + ":" + fullTxt;
+          if (!seenIconKey.has(classKey)) {
+            seenIconKey.add(classKey);
+            iconBtnCandidates.push({
+              selector: ref.selector,
+              ref,
+              classKey,
+              btnRect: { left: br.left, top: br.top, width: br.width, height: br.height },
+              symText: fullTxt,
+              pad: cs.paddingTop + " " + cs.paddingRight + " " + cs.paddingBottom + " " + cs.paddingLeft,
+            });
+          }
+        }
+      }
+
+      return { caretCandidates, iconBtnCandidates };
+    })()`);
+
+    const samplePaintedInk = (
+      png: { width: number; height: number; data: Uint8Array },
+      x0: number,
+      x1: number,
+      insetPx: number,
+    ): { minX: number; maxX: number; minY: number; maxY: number; count: number } | null => {
+      const sx = Math.max(insetPx, Math.min(png.width - insetPx - 1, Math.floor(x0)));
+      const ex = Math.max(sx + 1, Math.min(png.width - insetPx, Math.ceil(x1)));
+      const sy = insetPx;
+      const ey = Math.max(sy + 1, png.height - insetPx);
+      const cornerIdx = (Math.min(png.height - 1, insetPx) * png.width + Math.min(png.width - 1, insetPx)) * 4;
+      const bgR = png.data[cornerIdx] ?? 255;
+      const bgG = png.data[cornerIdx + 1] ?? 255;
+      const bgB = png.data[cornerIdx + 2] ?? 255;
+
+      let minX = Infinity;
+      let maxX = -1;
+      let minY = Infinity;
+      let maxY = -1;
+      let count = 0;
+      for (let y = sy; y < ey; y++) {
+        for (let x = sx; x < ex; x++) {
+          const i = (y * png.width + x) * 4;
+          const diff =
+            Math.abs((png.data[i] ?? 0) - bgR) +
+            Math.abs((png.data[i + 1] ?? 0) - bgG) +
+            Math.abs((png.data[i + 2] ?? 0) - bgB);
+          if (diff > 45) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            count++;
+          }
+        }
+      }
+      if (count < 4 || maxX < minX || maxY < minY) return null;
+      return { minX, maxX, minY, maxY, count };
+    };
+
+    const vpLabel = `${opts.viewportName} (${await page.evaluate<string>(`window.innerWidth + "x" + window.innerHeight`)})`;
+
+    for (const c of domFindings?.caretCandidates ?? []) {
+      try {
+        const png = await page.captureClipPng({
+          x: c.btnRect.left,
+          y: c.btnRect.top,
+          width: c.btnRect.width,
+          height: c.btnRect.height,
+        });
+        const scale = png.width / Math.max(1, c.btnRect.width);
+        const inset = Math.max(2, Math.round(2.5 * scale));
+        const labelInk = samplePaintedInk(
+          png,
+          (c.labelRect.left - c.btnRect.left) * scale,
+          (c.labelRect.right - c.btnRect.left) * scale,
+          inset,
+        );
+        const symInk = samplePaintedInk(
+          png,
+          (c.symRect.left - c.btnRect.left) * scale,
+          (c.symRect.right - c.btnRect.left) * scale,
+          inset,
+        );
+        if (!labelInk || !symInk) continue;
+
+        const labelMidY = (labelInk.minY + labelInk.maxY) / 2 / scale;
+        const symMidY = (symInk.minY + symInk.maxY) / 2 / scale;
+        const btnMidY = c.btnRect.height / 2;
+        const deltaFromLabel = symMidY - labelMidY;
+        const deltaFromBtn = symMidY - btnMidY;
+
+        if (Math.abs(deltaFromLabel) >= 2.2 && Math.abs(deltaFromBtn) >= 2.2) {
+          const dir = deltaFromLabel > 0 ? "below" : "above";
+          const key = `icon-text-misalignment:caret:${c.selector}:${c.symText}:${opts.viewportName}`;
+          const hash = [...key].reduce((h, ch) => ((h << 5) - h + ch.charCodeAt(0)) | 0, 0).toString(36).replace("-", "");
+          results.push({
+            id: `icon-text-misalignment:${c.selector.replace(/\s+/g, "").slice(0, 20)}:${hash}`,
+            rule: "icon-text-misalignment",
+            severity: "warn",
+            confidence: "measured",
+            conditions: ["alignment", "glyph", opts.viewportName],
+            trigger: vpLabel,
+            where: c.ref,
+            instances: 1,
+            symptom: `Symbol "${c.symText}" inside <${c.ref.tag}> sits ${Math.abs(deltaFromLabel).toFixed(1)}px ${dir} the optical center of "${c.labelText}".`,
+            cause: `Unicode glyph "${c.symText}" renders off the vertical optical center (glyph center ${symMidY.toFixed(1)}px vs label ${labelMidY.toFixed(1)}px and control center ${btnMidY.toFixed(1)}px).`,
+            evidence: {
+              symbol: c.symText,
+              label: c.labelText,
+              deltaFromLabelPx: Number(deltaFromLabel.toFixed(1)),
+              deltaFromControlCenterPx: Number(deltaFromBtn.toFixed(1)),
+              viewport: vpLabel,
+            },
+            fix: {
+              verified: false,
+              hint: `Replace Unicode "${c.symText}" with a centered inline <svg> chevron/icon (flex-shrink: 0) inside a display: inline-flex; align-items: center control.`,
+            },
+          });
+        }
+      } catch {
+        // ignore clip capture failure
+      }
+    }
+
+    for (const c of domFindings?.iconBtnCandidates ?? []) {
+      try {
+        const png = await page.captureClipPng({
+          x: c.btnRect.left,
+          y: c.btnRect.top,
+          width: c.btnRect.width,
+          height: c.btnRect.height,
+        });
+        const scale = png.width / Math.max(1, c.btnRect.width);
+        const inset = Math.max(2, Math.round(2 * scale));
+        const ink = samplePaintedInk(png, 0, png.width, inset);
+        if (!ink) continue;
+
+        const minX = ink.minX / scale;
+        const maxX = ink.maxX / scale;
+        const minY = ink.minY / scale;
+        const maxY = ink.maxY / scale;
+        const inkMidX = (minX + maxX) / 2;
+        const inkMidY = (minY + maxY) / 2;
+        const boxMidX = c.btnRect.width / 2;
+        const boxMidY = c.btnRect.height / 2;
+        const dx = inkMidX - boxMidX;
+        const dy = inkMidY - boxMidY;
+        const leftGap = minX;
+        const rightGap = c.btnRect.width - maxX;
+        const topGap = minY;
+        const bottomGap = c.btnRect.height - maxY;
+
+        const offX = Math.abs(dx) >= 1.8 && Math.abs(leftGap - rightGap) >= 3.2;
+        const offY = Math.abs(dy) >= 2.2 && Math.abs(topGap - bottomGap) >= 4.0;
+        if (offX || offY) {
+          const key = `control-inset-alignment:glyph:${c.classKey}:${opts.viewportName}`;
+          const hash = [...key].reduce((h, ch) => ((h << 5) - h + ch.charCodeAt(0)) | 0, 0).toString(36).replace("-", "");
+          results.push({
+            id: `control-inset-alignment:${c.selector.replace(/\s+/g, "").slice(0, 20)}:${hash}`,
+            rule: "control-inset-alignment",
+            severity: "warn",
+            confidence: "measured",
+            conditions: ["alignment", "glyph", opts.viewportName],
+            trigger: vpLabel,
+            where: c.ref,
+            instances: 1,
+            symptom: `Glyph "${c.symText}" inside ${Math.round(c.btnRect.width)}×${Math.round(c.btnRect.height)}px <${c.ref.tag}> is optically off-center (dx=${dx >= 0 ? "+" : ""}${dx.toFixed(1)}px, dy=${dy >= 0 ? "+" : ""}${dy.toFixed(1)}px).`,
+            cause: `Button uses text glyph "${c.symText}" with padding (${c.pad}) / line-height or letter-spacing that shifts painted ink unevenly (L:${leftGap.toFixed(1)}px R:${rightGap.toFixed(1)}px, T:${topGap.toFixed(1)}px B:${bottomGap.toFixed(1)}px).`,
+            evidence: {
+              symbol: c.symText,
+              dxPx: Number(dx.toFixed(1)),
+              dyPx: Number(dy.toFixed(1)),
+              leftInsetPx: Number(leftGap.toFixed(1)),
+              rightInsetPx: Number(rightGap.toFixed(1)),
+              topInsetPx: Number(topGap.toFixed(1)),
+              bottomInsetPx: Number(bottomGap.toFixed(1)),
+              viewport: vpLabel,
+            },
+            fix: {
+              verified: false,
+              hint: `Use display: inline-flex; align-items: center; justify-content: center; padding: 0; letter-spacing: 0 and replace "${c.symText}" with a centered SVG icon.`,
+            },
+          });
+        }
+      } catch {
+        // ignore clip capture failure
+      }
+    }
+  }
+
+  return results;
 }

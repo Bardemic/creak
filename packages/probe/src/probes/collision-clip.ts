@@ -258,6 +258,101 @@ export async function runCollisionClipProbe(
           }
         }
       }
+
+      // 1b. Zero-gap touching adjacent differently-styled alphanumeric elements (e.g. <b>send-welcome-email</b><small>job_8f31a2</small>)
+      const skipParents = new Set(["PRE", "CODE", "SVG", "SCRIPT", "STYLE", "SELECT", "OPTION", "TEXTAREA", "MATH", "TITLE"]);
+      const unitSuffixRe = /^(?:px|ms|mb|gb|kb|tb|hz|kg|lb|cm|mm|km|s|m|h|d|k|b|x|st|nd|rd|th)$/i;
+      const hasBoxFrame = (cs) => {
+        const hasBg = cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== "transparent";
+        const hasBorder = (parseFloat(cs.borderTopWidth) || 0) >= 1 && cs.borderTopStyle !== "none";
+        return hasBg || hasBorder;
+      };
+      const firstLineRangeRect = (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = Array.from(range.getClientRects()).filter(r => r.width >= 3 && r.height >= 5);
+        return rects.length > 0 ? rects[0] : el.getBoundingClientRect();
+      };
+      const lastLineRangeRect = (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const rects = Array.from(range.getClientRects()).filter(r => r.width >= 3 && r.height >= 5);
+        return rects.length > 0 ? rects[rects.length - 1] : el.getBoundingClientRect();
+      };
+
+      const parents = Array.from(document.querySelectorAll("div, span, p, td, th, li, dd, dt, section, article, header, h1, h2, h3, h4"));
+      for (const parent of parents) {
+        if (!B.isVisible(parent)) continue;
+        if (skipParents.has(parent.tagName) || parent.closest("pre, code, svg, [aria-hidden='true']")) continue;
+        const kids = Array.from(parent.children);
+        if (kids.length < 2 || kids.length > 16) continue;
+
+        for (let k = 0; k < kids.length - 1; k++) {
+          const a = kids[k];
+          const b = kids[k + 1];
+          if (a.nextSibling !== b) continue; // intervening text node / whitespace exists
+          if (!B.isVisible(a) || !B.isVisible(b)) continue;
+          if (a.tagName === "MARK" || b.tagName === "MARK") continue;
+          if (a.matches("button, a, input, select, svg, img, hr, br") || b.matches("button, a, input, select, svg, img, hr, br")) continue;
+          if (a.querySelector("button, input, select, svg") || b.querySelector("button, input, select, svg")) continue;
+
+          const rawA = a.textContent || "";
+          const rawB = b.textContent || "";
+          if (/\\s$/.test(rawA) || /^\\s/.test(rawB)) continue;
+          const txtA = rawA.replace(/\\s+/g, " ").trim();
+          const txtB = rawB.replace(/\\s+/g, " ").trim();
+          if (txtA.length < 2 || txtB.length < 2) continue;
+          if (!/[A-Za-z0-9]$/.test(txtA) || !/^[A-Za-z0-9]/.test(txtB)) continue;
+          if (/\\d$/.test(txtA) && unitSuffixRe.test(txtB)) continue;
+
+          const csA = getComputedStyle(a);
+          const csB = getComputedStyle(b);
+          if (hasBoxFrame(csA) || hasBoxFrame(csB)) continue;
+          const styleDiffers =
+            csA.fontWeight !== csB.fontWeight ||
+            Math.abs((parseFloat(csA.fontSize) || 0) - (parseFloat(csB.fontSize) || 0)) >= 0.5 ||
+            csA.color !== csB.color ||
+            csA.fontFamily !== csB.fontFamily;
+          if (!styleDiffers) continue;
+
+          const rA = lastLineRangeRect(a);
+          const rB = firstLineRangeRect(b);
+          const vertOverlap = Math.min(rA.bottom, rB.bottom) - Math.max(rA.top, rB.top);
+          if (vertOverlap < Math.min(rA.height, rB.height) * 0.5) continue;
+          const gap = rB.left - rA.right;
+          if (gap > 1.5 || gap < -2) continue;
+
+          const refParent = B.getElementRef(parent);
+          const refA = B.getElementRef(a);
+          const key = "text-collision-zero-gap:" + (refParent.source ? refParent.source.file + ":" + refParent.source.line : parent.className || refParent.tag) + ":" + a.tagName + ":" + b.tagName + ":" + vpName;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const hash = B.stableHash(key);
+          out.push({
+            id: "text-collision:" + refA.selector.replace(/\\s+/g, "").slice(0, 22) + "@" + vpName + ":" + hash,
+            rule: "text-collision",
+            severity: "error",
+            confidence: "measured",
+            conditions: ["collision", "spacing", vpName],
+            trigger: vpLabel,
+            where: refParent,
+            instances: 1,
+            symptom: 'Adjacent text "' + txtA.slice(0, 28) + '" and "' + txtB.slice(0, 24) + '" run together with 0px spacing.',
+            cause: "Sibling inline elements <" + a.tagName.toLowerCase() + "> and <" + b.tagName.toLowerCase() + "> sit on the same line with no space character, margin, or stacked flex/grid layout.",
+            evidence: {
+              firstText: txtA.slice(0, 40),
+              secondText: txtB.slice(0, 40),
+              horizontalGapPx: Number(gap.toFixed(1)),
+              parentDisplay: getComputedStyle(parent).display,
+              viewport: vpLabel,
+            },
+            fix: {
+              verified: false,
+              hint: "Stack <" + a.tagName.toLowerCase() + "> and <" + b.tagName.toLowerCase() + "> with display: grid (or flex-direction: column; gap: 2px) or add horizontal gap/margin so they don't collide.",
+            },
+          });
+        }
+      }
     }
 
     // ------------------------------------------------------------------
@@ -786,6 +881,191 @@ export async function runCollisionClipProbe(
 
     return out;
   })()`);
+
+  // ------------------------------------------------------------------
+  // 2b. Pinned top header/nav bar spacing, overlap, and transparency on scroll
+  //     Catches: (a) transparent fixed/sticky nav bar letting scrolled content bleed through,
+  //     (b) stacked pinned top bars overlapping vertically (e.g. topbar 0..59px + fixed nav at top: 53px),
+  //     (c) uncovered gap between top of viewport / header and a pinned nav bar below it.
+  // ------------------------------------------------------------------
+  if (opts.checkContainerOverflow || opts.checkTextCollision) {
+    const pinnedFindings = await page.evaluate<Finding[]>(`(() => {
+      const B = window.__creak;
+      const out = [];
+      const vpName = ${JSON.stringify(opts.viewportName)};
+      const vpLabel = vpName + " (" + window.innerWidth + "x" + window.innerHeight + ")";
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      // Do not scroll the background page or flag page-shell pinned bars while a modal dialog is open
+      const hasOpenDialog = Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"]')).some((d) => {
+        if (!B.isVisible(d)) return false;
+        const dr = d.getBoundingClientRect();
+        return dr.width >= 180 && dr.height >= 120;
+      });
+      if (hasOpenDialog) return [];
+      const origScrollY = window.scrollY;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      if (maxScroll > 60) {
+        window.scrollTo(0, Math.min(180, maxScroll));
+      }
+
+      const parseAlpha = (bg) => {
+        if (!bg || bg === "transparent") return 0;
+        const m = bg.match(/rgba?\\(\\s*[\\d.]+\\s*,\\s*[\\d.]+\\s*,\\s*[\\d.]+(?:\\s*,\\s*([\\d.]+))?\\s*\\)/);
+        if (!m) return 1;
+        return m[1] === undefined ? 1 : parseFloat(m[1]);
+      };
+
+      const hasBackdropBlur = (cs) => {
+        const bf = cs.backdropFilter || cs.webkitBackdropFilter || "";
+        return Boolean(bf && bf !== "none");
+      };
+
+      const bars = [];
+      const all = Array.from(document.querySelectorAll("header, nav, div, aside"));
+      for (const el of all) {
+        if (!B.isVisible(el)) continue;
+        if (el.closest('dialog, [role="dialog"], [aria-modal="true"]')) continue;
+        const cs = getComputedStyle(el);
+        if (cs.position !== "fixed" && cs.position !== "sticky") continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < vw * 0.65 || r.height < 24 || r.height > 150) continue;
+        if (r.top < -4 || r.top > 180) continue;
+        if (!el.querySelector("a, button, [role='tab']")) continue;
+        // Skip full-screen backdrops/modals
+        if (r.height > vh * 0.45) continue;
+        let bgAlpha = parseAlpha(cs.backgroundColor);
+        if (bgAlpha < 0.5 && cs.backgroundImage && cs.backgroundImage !== "none") bgAlpha = 1;
+        if (bgAlpha < 0.5) {
+          // Check if an immediate child fills >= 80% of bar with an opaque background
+          for (const ch of Array.from(el.children)) {
+            const cr = ch.getBoundingClientRect();
+            const ccs = getComputedStyle(ch);
+            if (cr.width >= r.width * 0.8 && cr.height >= r.height * 0.8 && (parseAlpha(ccs.backgroundColor) >= 0.5 || hasBackdropBlur(ccs))) {
+              bgAlpha = 1;
+              break;
+            }
+          }
+        }
+        bars.push({
+          el,
+          pos: cs.position,
+          left: r.left,
+          right: r.right,
+          top: r.top,
+          bottom: r.bottom,
+          height: r.height,
+          z: parseInt(cs.zIndex, 10) || 0,
+          bgAlpha,
+          blurred: hasBackdropBlur(cs),
+        });
+      }
+
+      // Drop nested bars (keep outer bar)
+      const topBars = bars
+        .filter((b) => !bars.some((o) => o !== b && o.el.contains(b.el)))
+        .sort((a, b) => a.top - b.top);
+
+      // (a) Transparent pinned bar over scrollable content
+      if (maxScroll > 60) {
+        for (const bar of topBars) {
+          if (bar.bgAlpha < 0.5 && !bar.blurred) {
+            const ref = B.getElementRef(bar.el);
+            const key = "pinned-bar-transparent:" + ref.selector + ":" + vpName;
+            const hash = B.stableHash(key);
+            out.push({
+              id: "container-overflow:pinned-transparent@" + vpName + ":" + hash,
+              rule: "container-overflow",
+              severity: "error",
+              confidence: "measured",
+              conditions: ["sticky", "scroll", vpName],
+              trigger: "scrolled @ " + vpLabel,
+              where: ref,
+              instances: 1,
+              symptom: "Pinned " + bar.pos + " <" + ref.tag + "> has a transparent background over scrollable content (scrolled text bleeds through it).",
+              cause: "Element is position: " + bar.pos + " at top: " + Math.round(bar.top) + "px without an opaque background or backdrop-filter.",
+              evidence: { position: bar.pos, topPx: Math.round(bar.top), heightPx: Math.round(bar.height), bgAlpha: bar.bgAlpha, viewport: vpLabel },
+              fix: { verified: false, hint: "Set an opaque background (e.g. background: var(--surface)) and proper z-index on the pinned navigation bar." },
+            });
+          }
+        }
+      }
+
+      // (b) Overlapping or gapped stacked pinned top bars
+      for (let i = 0; i < topBars.length - 1; i++) {
+        const upper = topBars[i];
+        const lower = topBars[i + 1];
+        const horizOverlap = Math.min(upper.right, lower.right) - Math.max(upper.left, lower.left);
+        if (horizOverlap < 20) continue;
+        const overlapPx = upper.bottom - lower.top;
+        const gapPx = lower.top - upper.bottom;
+        if (overlapPx > 2) {
+          const ref = B.getElementRef(lower.el);
+          const hash = B.stableHash("pinned-overlap:" + ref.selector + ":" + vpName);
+          out.push({
+            id: "container-overflow:pinned-overlap@" + vpName + ":" + hash,
+            rule: "container-overflow",
+            severity: "error",
+            confidence: "measured",
+            conditions: ["sticky", "overlap", vpName],
+            trigger: "scrolled @ " + vpLabel,
+            where: ref,
+            instances: 1,
+            symptom: "Pinned <" + ref.tag + "> (top: " + Math.round(lower.top) + "px) overlaps the header above it (bottom: " + Math.round(upper.bottom) + "px) by " + Math.round(overlapPx) + "px.",
+            cause: "Hardcoded fixed/sticky top offset (" + Math.round(lower.top) + "px) does not match the actual height (" + Math.round(upper.height) + "px) of the pinned header above it.",
+            evidence: { upperBottomPx: Math.round(upper.bottom), lowerTopPx: Math.round(lower.top), overlapPx: Math.round(overlapPx), viewport: vpLabel },
+            fix: { verified: false, hint: "Align the lower pinned bar's top offset with the upper header's exact height (" + Math.round(upper.height) + "px) or place both inside one sticky wrapper." },
+          });
+        } else if (maxScroll > 60 && gapPx >= 8) {
+          const ref = B.getElementRef(lower.el);
+          const hash = B.stableHash("pinned-gap:" + ref.selector + ":" + vpName);
+          out.push({
+            id: "container-overflow:pinned-gap@" + vpName + ":" + hash,
+            rule: "container-overflow",
+            severity: "error",
+            confidence: "measured",
+            conditions: ["sticky", "scroll", vpName],
+            trigger: "scrolled @ " + vpLabel,
+            where: ref,
+            instances: 1,
+            symptom: "Scrolled content peeks through a " + Math.round(gapPx) + "px uncovered gap between stacked pinned bars (y=" + Math.round(upper.bottom) + "px–" + Math.round(lower.top) + "px).",
+            cause: "Lower pinned bar top offset (" + Math.round(lower.top) + "px) exceeds the upper header height (" + Math.round(upper.bottom) + "px).",
+            evidence: { upperBottomPx: Math.round(upper.bottom), lowerTopPx: Math.round(lower.top), gapPx: Math.round(gapPx), viewport: vpLabel },
+            fix: { verified: false, hint: "Match the lower pinned bar top offset to " + Math.round(upper.bottom) + "px so scrolled content cannot bleed through above it." },
+          });
+        }
+      }
+
+      // (c) Single pinned top bar floating below y=0 with an uncovered gap above it on scroll
+      if (maxScroll > 60 && topBars.length > 0 && topBars[0].top >= 12) {
+        const first = topBars[0];
+        // Ignore intentional floating pill navbars with horizontal side margins (e.g. centered island navs with inset >= 16px)
+        const fr = first.el.getBoundingClientRect();
+        if (fr.left <= 6 && vw - fr.right <= 6) {
+          const ref = B.getElementRef(first.el);
+          const hash = B.stableHash("pinned-float-gap:" + ref.selector + ":" + vpName);
+          out.push({
+            id: "container-overflow:pinned-float-gap@" + vpName + ":" + hash,
+            rule: "container-overflow",
+            severity: "error",
+            confidence: "measured",
+            conditions: ["sticky", "scroll", vpName],
+            trigger: "scrolled @ " + vpLabel,
+            where: ref,
+            instances: 1,
+            symptom: "Full-width pinned <" + ref.tag + "> floats at top: " + Math.round(first.top) + "px with an uncovered " + Math.round(first.top) + "px scroll gap above it.",
+            cause: "Pinned nav assumes a sticky header above it, but no pinned header covers y=0.." + Math.round(first.top) + "px while scrolled.",
+            evidence: { topPx: Math.round(first.top), heightPx: Math.round(first.height), viewport: vpLabel },
+            fix: { verified: false, hint: "Pin the header above it cleanly (check for ancestor overflow: hidden breaking position: sticky) or set top: 0." },
+          });
+        }
+      }
+
+      window.scrollTo(0, origScrollY);
+      return out;
+    })()`);
+    findings.push(...pinnedFindings);
+  }
 
   // ------------------------------------------------------------------
   // 3. Interactive disclosure exploration: open menus/listboxes using real CDP pointer clicks
